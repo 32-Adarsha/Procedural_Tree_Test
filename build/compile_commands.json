@@ -1,0 +1,8 @@
+[
+{
+  "directory": "/Users/adarsha/Desktop/code/OpenGl/ProceduralTree/build",
+  "command": "/usr/bin/c++  -I/Users/adarsha/Desktop/code/OpenGl/ProceduralTree/include -iframework /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/System/Library/Frameworks -isystem /opt/homebrew/include -std=gnu++17 -arch arm64 -o CMakeFiles/mvk_flower.dir/src/app_window.cpp.o -c /Users/adarsha/Desktop/code/OpenGl/ProceduralTree/src/app_window.cpp",
+  "file": "/Users/adarsha/Desktop/code/OpenGl/ProceduralTree/src/app_window.cpp",
+  "output": "CMakeFiles/mvk_flower.dir/src/app_window.cpp.o"
+}
+]

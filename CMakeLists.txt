@@ -1,0 +1,38 @@
+cmake_minimum_required(VERSION 3.16)
+
+project(procedural_flower CXX)
+
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON) 
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+
+find_package(OpenGL REQUIRED)
+find_package(glfw3 CONFIG REQUIRED)
+
+
+add_executable(mvk_flower
+    src/app_window.cpp 
+)
+
+target_include_directories(mvk_flower PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+target_link_libraries(mvk_flower PRIVATE
+    OpenGL::GL
+    glfw
+)
+
+
+set(HOMEBREW_PREFIX "/opt/homebrew")
+
+
+set_target_properties(mvk_flower PROPERTIES
+    BUILD_RPATH   "${HOMEBREW_PREFIX}/lib"
+    INSTALL_RPATH "${HOMEBREW_PREFIX}/lib"
+)
+
+
+
