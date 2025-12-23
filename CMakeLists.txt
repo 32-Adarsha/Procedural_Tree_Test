@@ -14,10 +14,21 @@ find_package(glfw3 CONFIG REQUIRED)
 
 add_executable(mvk_flower
     src/app_window.cpp 
+    Shape/Draw.cpp
+    Shape/Tree.cpp
+    vendor/imgui/imgui.cpp
+    vendor/imgui/imgui_demo.cpp
+    vendor/imgui/imgui_draw.cpp
+    vendor/imgui/imgui_tables.cpp
+    vendor/imgui/imgui_widgets.cpp
+    vendor/imgui/backends/imgui_impl_glfw.cpp
+    vendor/imgui/backends/imgui_impl_opengl3.cpp
 )
 
 target_include_directories(mvk_flower PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/include
+  ${CMAKE_CURRENT_SOURCE_DIR}/vendor/imgui
+  ${CMAKE_CURRENT_SOURCE_DIR}/vendor/imgui/backends
 )
 
 target_link_libraries(mvk_flower PRIVATE
