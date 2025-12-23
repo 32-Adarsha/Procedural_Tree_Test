@@ -6,6 +6,7 @@
 
 struct Vertex {
   glm::vec3 position;
+  glm::vec3 color;
 };
 
 class Shape {
@@ -47,25 +48,37 @@ class Tree : public Shape {
 public:
   Tree(glm::vec3 startPos, std::string axiom, std::map<char, std::string> rule,
        int iteration, float angle, float length, float radius,
-       float reductionFactor);
+       float reductionFactor, float leafSize, float flowerSize);
   void draw() override;
 
 private:
   void generateMesh(glm::vec3 startPos, std::string axiom,
                     std::map<char, std::string> rule, int iteration,
                     float angle, float length, float radius,
-                    float reductionFactor);
+                    float reductionFactor, float leafSize, float flowerSize);
   std::string getGrammer(std::map<char, std::string> rule, std::string axiom,
                          int iteration);
   void generateCylinder(glm::vec3 start, glm::vec3 end, float radius,
                         int segments);
-  void generateLeave(std::vector<glm::vec3> points) {}
+  void drawLeaf(glm::vec3 pos, glm::vec3 dir, glm::vec3 up, float size);
+  void drawFlower(glm::vec3 pos, glm::vec3 dir, glm::vec3 up, float radius);
+
+  std::unique_ptr<class Mesh> leaves;
+  std::unique_ptr<class Mesh> flowers;
+};
+
+class Mesh : public Shape {
+public:
+  void addVertex(Vertex v) { vertices.push_back(v); }
+  void addIndex(unsigned int i) { indices.push_back(i); }
+  unsigned int getVertexCount() const { return vertices.size(); }
+  void setup() { setUpBuffer(); }
 };
 
 class Circle : public Shape {
 public:
 private:
-}
+};
 
 class ShapeFactory {
 public:
@@ -78,5 +91,6 @@ public:
   static std::unique_ptr<Shape>
   createTree(glm::vec3 startPos, std::string axiom,
              std::map<char, std::string> rule, int iteration, float angle,
-             float length, float radius, float reductionFactor);
+             float length, float radius, float reductionFactor, float leafSize,
+             float flowerSize);
 };

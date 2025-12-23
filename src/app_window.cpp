@@ -16,16 +16,20 @@ void processInput(GLFWwindow *window);
 
 const char *vertexShaderSource = "#version 330 core\n"
                                  "layout (location = 0) in vec3 aPos;\n"
+                                 "layout (location = 1) in vec3 aColor;\n"
                                  "uniform mat4 model;\n"
+                                 "out vec3 ourColor;\n"
                                  "void main()\n"
                                  "{\n"
                                  "   gl_Position = model * vec4(aPos, 1.0);\n"
+                                 "   ourColor = aColor;\n"
                                  "}\0";
 const char *fragmentShaderSource = "#version 330 core\n"
                                    "out vec4 FragColor;\n"
+                                   "in vec3 ourColor;\n"
                                    "void main()\n"
                                    "{\n"
-                                   "FragColor = vec4(1.0f, 1.0f, 1.0f, 1.0f);\n"
+                                   "FragColor = vec4(ourColor, 1.0f);\n"
                                    "}\n\0";
 
 int main(void) {
@@ -118,7 +122,13 @@ int main(void) {
 
   // Set up vertex data (and buffer(s)) and configure vertex attributes
   // ------------------------------------------------------------------
-  float vertex[] = {-0.5f, -0.5f, 0.0f, 0.5f, -0.5f, 0.0f, 0.0f, 0.5f, 0.0f};
+  // Position (3) + Color (3)
+  float vertex[] = {
+      // Pos              // Color
+      -0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 0.0f, // Left
+      0.5f,  -0.5f, 0.0f, 0.0f, 1.0f, 0.0f, // Right
+      0.0f,  0.5f,  0.0f, 0.0f, 0.0f, 1.0f  // Top
+  };
 
   unsigned int VBO, VAO;
   glGenVertexArrays(1, &VAO);
@@ -131,8 +141,14 @@ int main(void) {
   glBindBuffer(GL_ARRAY_BUFFER, VBO);
   glBufferData(GL_ARRAY_BUFFER, sizeof(vertex), vertex, GL_STATIC_DRAW);
 
-  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void *)0);
+  // Position
+  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void *)0);
   glEnableVertexAttribArray(0);
+
+  // Color
+  glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float),
+                        (void *)(3 * sizeof(float)));
+  glEnableVertexAttribArray(1);
 
   // Note that this is allowed, the call to glVertexAttribPointer registered VBO
   // as the vertex attribute's bound vertex buffer object so afterwards we can
@@ -150,6 +166,8 @@ int main(void) {
   float angle = 32.5f;
   float length = 0.08f;
   float reductionFactor = 0.5f;
+  float leafSize = 0.08f;
+  float flowerSize = 0.05f;
 
   // Create L-System
   std::map<char, std::string> rules;
@@ -162,9 +180,9 @@ int main(void) {
 
   // Starting at bottom center, pointing up (90 degrees)
   // Using 3D Tree generation - reduced step size to 0.01
-  auto lSystem = ShapeFactory::createTree(glm::vec3(0.0f, -0.8f, 0.0f), "X",
-                                          rules, iterations, angle, length,
-                                          0.008f, reductionFactor);
+  auto lSystem = ShapeFactory::createTree(
+      glm::vec3(0.0f, -0.8f, 0.0f), "X", rules, iterations, angle, length,
+      0.008f, reductionFactor, leafSize, flowerSize);
 
   // Render Loop
   // -----------
@@ -189,11 +207,15 @@ int main(void) {
         changed = true;
       if (ImGui::SliderFloat("reductionFactor", &reductionFactor, 0.3, 0.9))
         changed = true;
+      if (ImGui::SliderFloat("Leaf Size", &leafSize, 0.001, 0.01))
+        changed = true;
+      if (ImGui::SliderFloat("Flower Size", &flowerSize, 0.001, 0.01))
+        changed = true;
 
       if (changed) {
-        lSystem = ShapeFactory::createTree(glm::vec3(0.0f, -0.8f, 0.0f), "X",
-                                           rules, iterations, angle, length,
-                                           0.008f, reductionFactor);
+        lSystem = ShapeFactory::createTree(
+            glm::vec3(0.0f, -0.8f, 0.0f), "X", rules, iterations, angle, length,
+            0.008f, reductionFactor, leafSize, flowerSize);
       }
 
       ImGui::Text("Application average %.3f ms/frame (%.1f FPS)",

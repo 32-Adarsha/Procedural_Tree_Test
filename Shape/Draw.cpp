@@ -35,6 +35,10 @@ void Shape::setUpBuffer() {
   glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void *)0);
   glEnableVertexAttribArray(0);
 
+  glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex),
+                        (void *)offsetof(Vertex, color));
+  glEnableVertexAttribArray(1);
+
   glBindVertexArray(0);
 }
 
@@ -61,11 +65,13 @@ void Cylinder::generateMesh(float radius, float height, int segments) {
     // Top vertex
     Vertex topVert;
     topVert.position = glm::vec3(x * radius, height / 2.0f, z * radius);
+    topVert.color = glm::vec3(0.5f, 0.35f, 0.05f); // Brown
     vertices.push_back(topVert);
 
     // Bottom vertex
     Vertex bottomVert;
     bottomVert.position = glm::vec3(x * radius, -height / 2.0f, z * radius);
+    bottomVert.color = glm::vec3(0.5f, 0.35f, 0.05f); // Brown
     vertices.push_back(bottomVert);
   }
 
@@ -140,6 +146,7 @@ void Line::generateMesh(float xPos, float yPos, float angle, std::string axiom,
   // Initial vertex
   Vertex v;
   v.position = glm::vec3(xPos, yPos, 0.0f);
+  v.color = glm::vec3(1.0f); // White lines
   vertices.push_back(v);
 
   std::stack<LineData> s;
