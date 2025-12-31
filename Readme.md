@@ -20,50 +20,8 @@ A C++ OpenGL application that generates procedural 3D flowers and trees using L-
 
 ## Gallery
 
-| | |
-|:-------------------------:|:-------------------------:|
+
 | ![Screenshot 1](assets/screenshot_1.png) | ![Screenshot 2](assets/screenshot_2.png) |
 | ![Screenshot 3](assets/screenshot_3.png) | ![Screenshot 4](assets/screenshot_4.png) |
 
-## Build Instructions
 
-This project uses CMake. Ensure you have CMake and a C++ compiler installed.
-
-1. **Clone the repository** (if you haven't already):
-   ```bash
-   git clone <repository_url>
-   cd Procedural_Flower
-   ```
-
-2. **Create a build directory**:
-   ```bash
-   mkdir build
-   cd build
-   ```
-
-3. **Configure and Build**:
-   ```bash
-   cmake ..
-   make
-   ```
-
-4. **Run the Application**:
-   ```bash
-   ./Procedural_Flower
-   ```
-   *(Note: The executable name may vary based on your CMake configuration. Check the `build` directory.)*
-
-## Dependencies
-
-- **OpenGL**: Core graphics library.
-- **GLFW**: Window creation and context management.
-- **GLEW** / **GLAD**: OpenGL extension loading (check specific implementation).
-- **GLM**: Mathematics library for graphics software.
-- **Dear ImGui**: Immediate Mode GUI for C++.
-
-## Usage
-
-- Launch the application.
-- Use the ImGui panel to change the L-System rules or adjust sliders for angle and length.
-- Drag the sliders to see real-time updates to the tree structure.
-- Use the mouse/keyboard to rotate and move the camera around the generated model.
