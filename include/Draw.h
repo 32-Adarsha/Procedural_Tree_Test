@@ -7,6 +7,7 @@
 struct Vertex {
   glm::vec3 position;
   glm::vec3 color;
+  glm::vec3 normal;
 };
 
 class Shape {
@@ -74,12 +75,6 @@ public:
   unsigned int getVertexCount() const { return vertices.size(); }
   void setup() { setUpBuffer(); }
 };
-
-class Circle : public Shape {
-public:
-private:
-};
-
 class ShapeFactory {
 public:
   static std::unique_ptr<Shape> createCylinder(float radius, float height,

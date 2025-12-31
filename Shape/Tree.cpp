@@ -59,57 +59,13 @@ struct TurtleState {
   float length = 0;
 };
 
-void Tree::generateCylinder(glm::vec3 start, glm::vec3 end, float radius,
-                            int segments) {
-  glm::vec3 axis = end - start;
-  float len = glm::length(axis);
-
-  if (len < 0.0001f)
-    return;
-
-  glm::vec3 dir = glm::normalize(axis);
-
-  glm::vec3 ref =
-      (std::abs(dir.y) < 0.99f) ? glm::vec3(0, 1, 0) : glm::vec3(1, 0, 0);
-  glm::vec3 right = glm::normalize(glm::cross(dir, ref));
-  glm::vec3 up = glm::normalize(glm::cross(right, dir));
-
-  unsigned int baseIndex = vertices.size();
-
-  for (int i = 0; i <= segments; ++i) {
-    float theta = (float)i / (float)segments * 2.0f * 3.14159265f;
-    float x = cos(theta);
-    float y = sin(theta);
-
-    glm::vec3 circleOffset = (right * x + up * y) * radius;
-
-    Vertex v1;
-    v1.position = start + circleOffset;
-    v1.color = glm::vec3(0.5f, 0.35f, 0.05f); // Brown
-    vertices.push_back(v1);
-
-    Vertex v2;
-    v2.position = end + circleOffset;
-    v2.color = glm::vec3(0.5f, 0.35f, 0.05f);
-    vertices.push_back(v2);
-  }
-
-  for (int i = 0; i < segments; ++i) {
-
-    unsigned int p1 = baseIndex + i * 2;
-    unsigned int p2 = baseIndex + i * 2 + 1;
-    unsigned int p3 = baseIndex + (i + 1) * 2;
-    unsigned int p4 = baseIndex + (i + 1) * 2 + 1;
-
-    indices.push_back(p1);
-    indices.push_back(p2);
-    indices.push_back(p3);
-
-    indices.push_back(p3);
-    indices.push_back(p2);
-    indices.push_back(p4);
-  }
-}
+struct Ring {
+  std::vector<unsigned int> indices;
+  glm::vec3 center;
+  glm::vec3 tangent;
+  glm::vec3 up;
+  float radius;
+};
 
 void Tree::generateMesh(glm::vec3 startPos, std::string axiom,
                         std::map<char, std::string> rule, int iteration,
@@ -128,13 +84,85 @@ void Tree::generateMesh(glm::vec3 startPos, std::string axiom,
   turtle.left = glm::cross(turtle.direction, turtle.up);
   turtle.radius = radius;
   turtle.length = length;
+
   std::stack<TurtleState> stack;
+  std::stack<Ring> ringStack;
+  Ring currentRing;
+  bool hasCurrentRing = false;
+
+  auto generateRing = [&](glm::vec3 pos, glm::vec3 dir, glm::vec3 up,
+                          float r) -> Ring {
+    Ring ring;
+    ring.center = pos;
+    ring.tangent = dir;
+    ring.up = up;
+    ring.radius = r;
+
+    glm::vec3 right = glm::normalize(glm::cross(dir, up));
+    // Re-orthogonalize up (Gram-Schmidt) to ensure perfect circle plane
+    glm::vec3 orthoUp = glm::normalize(glm::cross(right, dir));
+
+    int segments = 12;
+    for (int i = 0; i <= segments;
+         ++i) { // <= to duplicate first vertex for texture coords if needed,
+                // but for indices we handle wrapped
+      float theta = (float)i / segments * 2.0f * 3.14159f;
+      float x = cos(theta);
+      float y = sin(theta);
+
+      glm::vec3 offset = r * (right * x + orthoUp * y);
+      Vertex v;
+      v.position = pos + offset;
+      v.color = glm::vec3(0.5f, 0.35f, 0.05f);
+      v.normal = glm::normalize(offset); // Normal points out from center
+
+      vertices.push_back(v);
+      ring.indices.push_back(vertices.size() - 1);
+    }
+    return ring;
+  };
+
+  auto connectRings = [&](const Ring &r1, const Ring &r2) {
+    int segments = 12; // Must match generateRing
+    for (int i = 0; i < segments; ++i) {
+      unsigned int a1 = r1.indices[i];
+      unsigned int a2 = r1.indices[i + 1];
+      unsigned int b1 = r2.indices[i];
+      unsigned int b2 = r2.indices[i + 1];
+
+      indices.push_back(a1);
+      indices.push_back(b1);
+      indices.push_back(a2);
+      indices.push_back(a2);
+      indices.push_back(b1);
+      indices.push_back(b2);
+    }
+  };
 
   for (char c : lsys) {
     switch (c) {
     case 'F': {
       glm::vec3 nextPos = turtle.position + turtle.direction * turtle.length;
-      generateCylinder(turtle.position, nextPos, turtle.radius, 32);
+
+      // If we don't have a start ring for this segment, generate it
+      if (!hasCurrentRing) {
+        currentRing = generateRing(turtle.position, turtle.direction, turtle.up,
+                                   turtle.radius);
+        hasCurrentRing = true;
+      }
+
+      // Generate end ring
+      // Use SAME direction for simple straight segment, but ideally we'd
+      // average if we knew next one.
+      Ring nextRing = generateRing(
+          nextPos, turtle.direction, turtle.up,
+          turtle.radius); // Use same radius for cylinder, or reduce?
+      // User code had radius reduction in ']' or logic? Logic says radius is
+      // constant per segment
+
+      connectRings(currentRing, nextRing);
+
+      currentRing = nextRing;
       turtle.position = nextPos;
       break;
     }
@@ -200,15 +228,34 @@ void Tree::generateMesh(glm::vec3 startPos, std::string axiom,
     }
     case '[': {
       stack.push(turtle);
-      turtle.radius *=
-          0.707f; // Reduce radius by ~sqr(0.5) for area preservation (Da Vinci)
+      if (hasCurrentRing) {
+        ringStack.push(currentRing);
+      } else {
+        // Push a dummy valid ring if needed, or handle empty?
+        // If hasCurrentRing is false, it means we haven't drawn F yet.
+        // But usually we branch after F.
+        // If we branch at start, we might not have a ring.
+        // Let's assume we push whatever state.
+        ringStack.push(currentRing); // Copy
+      }
+
+      turtle.radius *= 0.707f;
       turtle.length *= reductionFactor;
+      // Start of new branch, we reuse the PARENT's ring as the start of the new
+      // branch, but the NEXT ring will be smaller. So 'currentRing' remains the
+      // joint.
       break;
     }
     case ']': {
       if (!stack.empty()) {
         turtle = stack.top();
         stack.pop();
+
+        if (!ringStack.empty()) {
+          currentRing = ringStack.top();
+          ringStack.pop();
+          hasCurrentRing = true; // We popped a valid ring (presumably)
+        }
       }
       break;
     }
@@ -236,10 +283,10 @@ void Tree::drawLeaf(glm::vec3 pos, glm::vec3 dir, glm::vec3 up, float size) {
 
   unsigned int startIdx = leaves->getVertexCount();
 
-  leaves->addVertex({p0, glm::vec3(0.0f, 0.8f, 0.0f)}); // Green
-  leaves->addVertex({p1, glm::vec3(0.0f, 0.8f, 0.0f)});
-  leaves->addVertex({p2, glm::vec3(0.0f, 0.8f, 0.0f)});
-  leaves->addVertex({p3, glm::vec3(0.0f, 0.8f, 0.0f)});
+  leaves->addVertex({p0, glm::vec3(0.0f, 0.8f, 0.0f), up}); // Green, Normal=Up
+  leaves->addVertex({p1, glm::vec3(0.0f, 0.8f, 0.0f), up});
+  leaves->addVertex({p2, glm::vec3(0.0f, 0.8f, 0.0f), up});
+  leaves->addVertex({p3, glm::vec3(0.0f, 0.8f, 0.0f), up});
 
   // Two triangles for the rect
   leaves->addIndex(startIdx + 0);
@@ -264,7 +311,7 @@ void Tree::drawFlower(glm::vec3 pos, glm::vec3 dir, glm::vec3 up,
 
   int segments = 12; // Low poly flower
   unsigned int centerIdx = flowers->getVertexCount();
-  flowers->addVertex({pos, glm::vec3(1.0f, 0.0f, 0.0f)}); // Red Center
+  flowers->addVertex({pos, glm::vec3(1.0f, 0.0f, 0.0f), normal}); // Red Center
 
   for (int i = 0; i <= segments; ++i) {
     float theta = (float)i / (float)segments * 2.0f * 3.14159265f;
@@ -272,7 +319,8 @@ void Tree::drawFlower(glm::vec3 pos, glm::vec3 dir, glm::vec3 up,
     float y = sin(theta);
 
     glm::vec3 edgePos = pos + radius * (right * x + flowerUp * y);
-    flowers->addVertex({edgePos, glm::vec3(1.0f, 0.0f, 0.0f)}); // Red Edge
+    flowers->addVertex(
+        {edgePos, glm::vec3(1.0f, 0.0f, 0.0f), normal}); // Red Edge
   }
 
   // Indices for Triangle Fan

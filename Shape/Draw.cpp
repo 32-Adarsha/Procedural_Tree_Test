@@ -39,6 +39,10 @@ void Shape::setUpBuffer() {
                         (void *)offsetof(Vertex, color));
   glEnableVertexAttribArray(1);
 
+  glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex),
+                        (void *)offsetof(Vertex, normal));
+  glEnableVertexAttribArray(2);
+
   glBindVertexArray(0);
 }
 
@@ -56,26 +60,24 @@ Cylinder::Cylinder(float radius, float height, int segments) {
 void Cylinder::generateMesh(float radius, float height, int segments) {
   const float PI = 3.14159265359f;
 
-  // Generate vertices
   for (int i = 0; i <= segments; i++) {
     float angle = (float)i / segments * 2.0f * PI;
     float x = cos(angle);
     float z = sin(angle);
 
-    // Top vertex
     Vertex topVert;
     topVert.position = glm::vec3(x * radius, height / 2.0f, z * radius);
     topVert.color = glm::vec3(0.5f, 0.35f, 0.05f); // Brown
+    topVert.normal = glm::vec3(x, 0.0f, z);
     vertices.push_back(topVert);
 
-    // Bottom vertex
     Vertex bottomVert;
     bottomVert.position = glm::vec3(x * radius, -height / 2.0f, z * radius);
     bottomVert.color = glm::vec3(0.5f, 0.35f, 0.05f); // Brown
+    bottomVert.normal = glm::vec3(x, 0.0f, z);
     vertices.push_back(bottomVert);
   }
 
-  // Generate indices
   for (int i = 0; i < segments; i++) {
     int top1 = i * 2;
     int bottom1 = i * 2 + 1;
@@ -147,6 +149,7 @@ void Line::generateMesh(float xPos, float yPos, float angle, std::string axiom,
   Vertex v;
   v.position = glm::vec3(xPos, yPos, 0.0f);
   v.color = glm::vec3(1.0f); // White lines
+  v.normal = glm::vec3(0.0f, 0.0f, 1.0f);
   vertices.push_back(v);
 
   std::stack<LineData> s;
@@ -177,6 +180,7 @@ void Line::generateMesh(float xPos, float yPos, float angle, std::string axiom,
 
       Vertex v;
       v.position = glm::vec3(xPos, yPos, 0.0f);
+      v.normal = glm::vec3(0.0f, 0.0f, 1.0f);
       vertices.push_back(v);
 
       currentIndex++; // We just added a vertex
