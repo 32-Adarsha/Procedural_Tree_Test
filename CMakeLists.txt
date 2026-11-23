@@ -16,6 +16,7 @@ add_executable(mvk_flower
     src/app_window.cpp 
     Shape/Draw.cpp
     Shape/Tree.cpp
+    Shape/TreeMeshData.cpp
     vendor/imgui/imgui.cpp
     vendor/imgui/imgui_demo.cpp
     vendor/imgui/imgui_draw.cpp
@@ -44,6 +45,3 @@ set_target_properties(mvk_flower PROPERTIES
     BUILD_RPATH   "${HOMEBREW_PREFIX}/lib"
     INSTALL_RPATH "${HOMEBREW_PREFIX}/lib"
 )
-
-
-

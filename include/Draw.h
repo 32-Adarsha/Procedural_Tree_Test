@@ -1,20 +1,17 @@
 #pragma once
+#include "TreeMeshData.h"
 #include <glm/glm.hpp>
 #include <map>
 #include <memory>
 #include <vector>
-
-struct Vertex {
-  glm::vec3 position;
-  glm::vec3 color;
-  glm::vec3 normal;
-};
 
 class Shape {
 public:
   Shape();
   virtual ~Shape();
   virtual void draw();
+  void setMeshBuffers(MeshBuffers buffers);
+  void uploadToGPU() { setUpBuffer(); }
 
 protected:
   std::vector<Vertex> vertices;
@@ -50,20 +47,11 @@ public:
   Tree(glm::vec3 startPos, std::string axiom, std::map<char, std::string> rule,
        int iteration, float angle, float length, float radius,
        float reductionFactor, float leafSize, float flowerSize);
+  explicit Tree(TreeMeshData data, bool uploadNow = true);
+  void uploadToGPU();
   void draw() override;
 
 private:
-  void generateMesh(glm::vec3 startPos, std::string axiom,
-                    std::map<char, std::string> rule, int iteration,
-                    float angle, float length, float radius,
-                    float reductionFactor, float leafSize, float flowerSize);
-  std::string getGrammer(std::map<char, std::string> rule, std::string axiom,
-                         int iteration);
-  void generateCylinder(glm::vec3 start, glm::vec3 end, float radius,
-                        int segments);
-  void drawLeaf(glm::vec3 pos, glm::vec3 dir, glm::vec3 up, float size);
-  void drawFlower(glm::vec3 pos, glm::vec3 dir, glm::vec3 up, float radius);
-
   std::unique_ptr<class Mesh> leaves;
   std::unique_ptr<class Mesh> flowers;
 };

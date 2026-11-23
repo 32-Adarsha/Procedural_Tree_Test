@@ -8,6 +8,11 @@
 
 Shape::Shape() : VAO(0), VBO(0), EBO(0) {};
 
+void Shape::setMeshBuffers(MeshBuffers buffers) {
+  vertices = std::move(buffers.vertices);
+  indices = std::move(buffers.indices);
+}
+
 Shape::~Shape() {
   if (VAO)
     glDeleteVertexArrays(1, &VAO);
