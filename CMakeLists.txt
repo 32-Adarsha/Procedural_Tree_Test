@@ -45,3 +45,33 @@ set_target_properties(mvk_flower PROPERTIES
     BUILD_RPATH   "${HOMEBREW_PREFIX}/lib"
     INSTALL_RPATH "${HOMEBREW_PREFIX}/lib"
 )
+
+enable_testing()
+add_executable(test_mesh_io
+    tests/test_mesh_io.cpp
+    Shape/TreeMeshData.cpp
+)
+target_include_directories(test_mesh_io PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${HOMEBREW_PREFIX}/include
+)
+add_test(NAME test_mesh_io COMMAND test_mesh_io)
+
+add_executable(benchmark1
+    src/benchmark1.cpp
+    Shape/Draw.cpp
+    Shape/Tree.cpp
+    Shape/TreeMeshData.cpp
+)
+target_include_directories(benchmark1 PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${HOMEBREW_PREFIX}/include
+)
+target_link_libraries(benchmark1 PRIVATE
+    OpenGL::GL
+    glfw
+)
+set_target_properties(benchmark1 PROPERTIES
+    BUILD_RPATH   "${HOMEBREW_PREFIX}/lib"
+    INSTALL_RPATH "${HOMEBREW_PREFIX}/lib"
+)
