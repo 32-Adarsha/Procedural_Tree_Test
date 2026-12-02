@@ -57,6 +57,17 @@ target_include_directories(test_mesh_io PRIVATE
 )
 add_test(NAME test_mesh_io COMMAND test_mesh_io)
 
+add_executable(test_streamer
+    tests/test_streamer.cpp
+    Shape/AssetStreamer.cpp
+    Shape/TreeMeshData.cpp
+)
+target_include_directories(test_streamer PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${HOMEBREW_PREFIX}/include
+)
+add_test(NAME test_streamer COMMAND test_streamer)
+
 add_executable(benchmark1
     src/benchmark1.cpp
     Shape/Draw.cpp
@@ -74,4 +85,14 @@ target_link_libraries(benchmark1 PRIVATE
 set_target_properties(benchmark1 PROPERTIES
     BUILD_RPATH   "${HOMEBREW_PREFIX}/lib"
     INSTALL_RPATH "${HOMEBREW_PREFIX}/lib"
+)
+
+add_executable(benchmark2
+    src/benchmark2.cpp
+    Shape/AssetStreamer.cpp
+    Shape/TreeMeshData.cpp
+)
+target_include_directories(benchmark2 PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${HOMEBREW_PREFIX}/include
 )
