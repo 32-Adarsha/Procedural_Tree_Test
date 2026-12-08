@@ -59,6 +59,16 @@ void test_expansion_cap() {
   CHECK(generateTreeMeshData(p).totalVertices() == 0);
 }
 
+// A short string can still describe enormous geometry: "F" -> "FF" doubles the
+// branch count each step (2^21 segments, ~1.6 GB of mesh, from 2 MB of text).
+void test_geometry_cap() {
+  TreeParams p;
+  p.axiom = "F";
+  p.rules['F'] = "FF";
+  p.iteration = 21;
+  CHECK(generateTreeMeshData(p).totalVertices() == 0);
+}
+
 } // namespace
 
 int main() {
@@ -66,6 +76,7 @@ int main() {
   test_benchmark_geometry_unchanged();
   test_mesh_valid();
   test_expansion_cap();
+  test_geometry_cap();
   std::cout << "test_generator PASSED\n";
   return 0;
 }

@@ -12,20 +12,34 @@ namespace {
 // Section 1: L-System String Expansion
 // ============================================================================
 
-// Returns an empty string if the expansion would exceed kMaxLSystemLength.
+// Commands that emit geometry: 'F' (branch segment) and 'X' (leaf/flower).
+size_t countDrawCommands(const std::string &s) {
+  return static_cast<size_t>(std::count(s.begin(), s.end(), 'F') +
+                             std::count(s.begin(), s.end(), 'X'));
+}
+
+// Returns an empty string if the expansion would exceed kMaxLSystemLength
+// characters or kMaxDrawCommands geometry-producing commands.
 std::string expandGrammar(const std::map<char, std::string> &rule,
                           std::string axiom, int iteration) {
+  std::map<char, size_t> drawsPerRule;
+  for (const auto &[c, replacement] : rule)
+    drawsPerRule[c] = countDrawCommands(replacement);
+
   for (int i = 0; i < iteration; ++i) {
     std::string newAxiom;
     newAxiom.reserve(std::min(axiom.size() * 4, kMaxLSystemLength));
+    size_t draws = 0;
     for (char c : axiom) {
       auto it = rule.find(c);
       if (it != rule.end()) {
         newAxiom += it->second;
+        draws += drawsPerRule[c];
       } else {
         newAxiom += c;
+        draws += (c == 'F' || c == 'X') ? 1 : 0;
       }
-      if (newAxiom.size() > kMaxLSystemLength) {
+      if (newAxiom.size() > kMaxLSystemLength || draws > kMaxDrawCommands) {
         return {};
       }
     }
