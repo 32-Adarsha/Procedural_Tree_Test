@@ -1,4 +1,5 @@
 #include "AssetStreamer.h"
+#include "PageCache.h"
 #include "TreeMeshData.h"
 #include "helper.h"
 
@@ -29,7 +30,9 @@ struct AssetEntry {
 
 struct RunMetrics {
   double waitMs = 0, avgFrameMs = 0, p95FrameMs = 0;
-  double stallsGt33 = 0, peakCacheMB = 0, requestedMB = 0;
+  // Peak of LRU cache + prefetched-but-not-yet-cached meshes.
+  double stallsGt33 = 0, peakMemMB = 0, requestedMB = 0;
+  std::string failedPath; // non-empty if an asset could not be loaded
 };
 
 struct BenchConfig {
@@ -160,7 +163,8 @@ RunMetrics runSimulation(const std::vector<std::vector<AssetEntry>> &regions,
   frameTimes.reserve(visits * framesPerRegion);
   double totalWait = 0.0;
   int stalls = 0, region = 0, dx = 1, dy = 0;
-  size_t peakCache = 0;
+  size_t peakMem = 0;
+  std::string failedPath;
   uint64_t syncBytes = 0;
   const bool usePrefetch = (cfg.prefetch != PrefetchMode::None);
 
@@ -179,12 +183,18 @@ RunMetrics runSimulation(const std::vector<std::vector<AssetEntry>> &regions,
     for (int f = 0; f < framesPerRegion; ++f) {
       double frameWait = 0.0;
       double frameMs = timeMs([&] {
+        // Finished prefetches join the LRU cache, so prefetching competes for
+        // the same memory budget as on-demand loading.
+        for (auto &[key, mesh] : prefetcher.drainReady())
+          cache.put(key, mesh);
         for (const auto &asset : regions[region]) {
-          if (auto mesh = acquireAsset(asset, cache, prefetcher, usePrefetch,
-                                       cfg.noCache, frameWait, syncBytes)) {
-            cache.put(asset.key, mesh);
-            peakCache = std::max(peakCache, cache.currentBytes());
+          auto mesh = acquireAsset(asset, cache, prefetcher, usePrefetch,
+                                   cfg.noCache, frameWait, syncBytes);
+          if (!mesh) {
+            failedPath = asset.path;
+            return;
           }
+          cache.put(asset.key, mesh);
         }
         if (usePrefetch && f == 0) {
           for (int nextReg : predicted)
@@ -196,6 +206,12 @@ RunMetrics runSimulation(const std::vector<std::vector<AssetEntry>> &regions,
           std::this_thread::sleep_for(std::chrono::milliseconds(frameWorkMs));
       });
 
+      if (!failedPath.empty()) {
+        RunMetrics failed;
+        failed.failedPath = failedPath;
+        return failed;
+      }
+      peakMem = std::max(peakMem, cache.currentBytes() + prefetcher.readyBytes());
       frameTimes.push_back(frameMs);
       totalWait += frameWait;
       if (frameMs > 33.0)
@@ -209,9 +225,10 @@ RunMetrics runSimulation(const std::vector<std::vector<AssetEntry>> &regions,
           avg,
           percentile95(frameTimes),
           static_cast<double>(stalls),
-          static_cast<double>(peakCache) / (1024.0 * 1024.0),
+          static_cast<double>(peakMem) / (1024.0 * 1024.0),
           static_cast<double>(syncBytes + prefetcher.bytesRequested()) /
-              (1024.0 * 1024.0)};
+              (1024.0 * 1024.0),
+          {}};
 }
 
 } // namespace
@@ -221,12 +238,17 @@ int main(int argc, char **argv) {
   std::string dataDir = "bench_data", outCsv = "results/bench2_io_isolated.csv";
   std::string onlyMode = "all";
   int numRegions = 20, visits = 30, framesPerRegion = 4, frameWorkMs = 10, runs = 5;
-  bool allowUnoptimized = false;
+  double budgetFrac = 0.25;
+  bool allowUnoptimized = false, allowCachedCold = false;
   for (int i = 1; i < argc; ++i) {
     std::string a = argv[i];
     bool hasValue = i + 1 < argc;
     if (a == "--allow-unoptimized")
       allowUnoptimized = true;
+    else if (a == "--allow-cached-cold")
+      allowCachedCold = true;
+    else if (a == "--budget-frac" && hasValue)
+      budgetFrac = std::stod(argv[++i]);
     else if (a == "--data-dir" && hasValue)
       dataDir = argv[++i];
     else if (a == "--out" && hasValue)
@@ -249,12 +271,17 @@ int main(int argc, char **argv) {
     std::cerr << kUnoptimizedMessage;
     return 2;
   }
+  if (!(budgetFrac > 0.0 && budgetFrac <= 1.0)) {
+    std::cerr << "--budget-frac must be in (0, 1]\n";
+    return 1;
+  }
 
   std::vector<std::vector<AssetEntry>> regions;
   size_t totalBytes = 0;
   if (!loadRegions(dataDir, numRegions, regions, totalBytes))
     return 1;
-  const size_t cacheBudget = totalBytes / 4; // 25% dataset cache budget
+  // One memory budget shared by the LRU cache and prefetched meshes.
+  const size_t cacheBudget = static_cast<size_t>(totalBytes * budgetFrac);
 
   if (fs::path(outCsv).has_parent_path())
     fs::create_directories(fs::path(outCsv).parent_path());
@@ -262,15 +289,17 @@ int main(int argc, char **argv) {
   std::ofstream csv(outCsv);
   csv << "cache_mode,movement,method,wait_ms_mean,wait_ms_std,"
          "avg_frame_ms_mean,avg_frame_ms_std,p95_frame_ms_mean,p95_frame_ms_std,"
-         "stalls_gt33ms_mean,stalls_gt33ms_std,peak_cache_mb_mean,bytes_requested_mb_mean\n";
+         "stalls_gt33ms_mean,stalls_gt33ms_std,peak_mem_mb_mean,bytes_requested_mb_mean,"
+         "budget_mb,cold_verified\n";
 
   std::cout << std::fixed << std::setprecision(2)
             << "=== Benchmark 2: On-Demand vs. Prefetching ===\n"
             << "Total Dataset: " << (totalBytes / (1024.0 * 1024.0))
-            << " MB | Cache Budget (25%): " << (cacheBudget / (1024.0 * 1024.0))
+            << " MB | Cache Budget (" << budgetFrac * 100 << "%): "
+            << (cacheBudget / (1024.0 * 1024.0))
             << " MB | Runs: " << runs << "\n\n";
 
-  const std::vector<BenchConfig> configs = {
+  std::vector<BenchConfig> configs = {
       // Original Sequential vs. Random
       {"cold_nocache", "sequential", "on_demand", true, Movement::Sequential, PrefetchMode::None},
       {"cold_nocache", "sequential", "prefetch", true, Movement::Sequential, PrefetchMode::Directional},
@@ -289,12 +318,34 @@ int main(int argc, char **argv) {
       {"warm_pagecache", "grid_walk", "neighbor_4", false, Movement::GridWalk, PrefetchMode::Neighbor4},
   };
 
-  bool warmed = false;
+  // All cold configs run before anything warms the page cache.
+  std::stable_partition(configs.begin(), configs.end(),
+                        [](const BenchConfig &c) { return c.noCache; });
+
+  bool warmed = false, coldChecked = false, coldVerified = false;
   for (const auto &cfg : configs) {
     if (onlyMode == "cold" && !cfg.noCache)
       continue;
     if (onlyMode == "warm" && cfg.noCache)
       continue;
+    if (cfg.noCache && !coldChecked) {
+      // F_NOCACHE does not bypass pages that are already cached, so "cold"
+      // is only true if the dataset is (almost) absent from the page cache.
+      std::vector<std::string> paths;
+      for (const auto &reg : regions)
+        for (const auto &asset : reg)
+          paths.push_back(asset.path);
+      double resident = residentFraction(paths);
+      coldVerified = resident >= 0.0 && resident <= kColdResidencyMax;
+      coldChecked = true;
+      if (!coldVerified && !allowCachedCold) {
+        std::cerr << "Dataset is " << resident * 100
+                  << "% in the page cache, so cold runs would really be warm. "
+                     "Run `sudo purge` first (or pass --allow-cached-cold to "
+                     "record them with cold_verified=0).\n";
+        return 3;
+      }
+    }
     if (!cfg.noCache && !warmed) {
       warmDataset(regions);
       warmed = true;
@@ -304,11 +355,16 @@ int main(int argc, char **argv) {
     for (int r = 0; r < runs; ++r) {
       auto m = runSimulation(regions, cacheBudget, cfg, framesPerRegion, visits,
                              frameWorkMs);
+      if (!m.failedPath.empty()) {
+        std::cerr << "Failed to load " << m.failedPath
+                  << " during the run; results would be invalid.\n";
+        return 1;
+      }
       waits.push_back(m.waitMs);
       avgs.push_back(m.avgFrameMs);
       p95s.push_back(m.p95FrameMs);
       stalls.push_back(m.stallsGt33);
-      caches.push_back(m.peakCacheMB);
+      caches.push_back(m.peakMemMB);
       reqs.push_back(m.requestedMB);
     }
 
@@ -318,14 +374,16 @@ int main(int argc, char **argv) {
     csv << cfg.cacheMode << "," << cfg.movementName << "," << cfg.methodName << ","
         << w.mean << "," << w.stddev << "," << a.mean << "," << a.stddev << ","
         << p.mean << "," << p.stddev << "," << s.mean << "," << s.stddev << ","
-        << c.mean << "," << q.mean << "\n";
+        << c.mean << "," << q.mean << "," << cacheBudget / (1024.0 * 1024.0)
+        << "," << (cfg.noCache ? (coldVerified ? "1" : "0") : "") << "\n";
 
     std::cout << "[" << cfg.cacheMode << " | " << cfg.movementName << " | " << cfg.methodName << "]\n"
               << "  Wait Time    : " << w.mean << " +/- " << w.stddev << " ms\n"
               << "  Avg Frame    : " << a.mean << " +/- " << a.stddev << " ms\n"
               << "  P95 Frame    : " << p.mean << " +/- " << p.stddev << " ms\n"
               << "  Stalls >33ms : " << s.mean << " +/- " << s.stddev << "\n"
-              << "  Peak Cache   : " << c.mean << " MB | Requested: " << q.mean << " MB\n\n";
+              << "  Peak Memory  : " << c.mean << " MB (cache + prefetched) | Requested: "
+              << q.mean << " MB\n\n";
   }
 
   std::cout << "Saved Benchmark 2 CSV to " << outCsv << "\n";
