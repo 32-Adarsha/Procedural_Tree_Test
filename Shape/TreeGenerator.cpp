@@ -1,5 +1,6 @@
 #include "TreeMeshData.h"
 
+#include <algorithm>
 #include <cmath>
 #include <glm/gtc/matrix_transform.hpp>
 #include <random>
@@ -11,17 +12,35 @@ namespace {
 // Section 1: L-System String Expansion
 // ============================================================================
 
+// Commands that emit geometry: 'F' (branch segment) and 'X' (leaf/flower).
+size_t countDrawCommands(const std::string &s) {
+  return static_cast<size_t>(std::count(s.begin(), s.end(), 'F') +
+                             std::count(s.begin(), s.end(), 'X'));
+}
+
+// Returns an empty string if the expansion would exceed kMaxLSystemLength
+// characters or kMaxDrawCommands geometry-producing commands.
 std::string expandGrammar(const std::map<char, std::string> &rule,
                           std::string axiom, int iteration) {
+  std::map<char, size_t> drawsPerRule;
+  for (const auto &[c, replacement] : rule)
+    drawsPerRule[c] = countDrawCommands(replacement);
+
   for (int i = 0; i < iteration; ++i) {
     std::string newAxiom;
-    newAxiom.reserve(axiom.size() * 4);
+    newAxiom.reserve(std::min(axiom.size() * 4, kMaxLSystemLength));
+    size_t draws = 0;
     for (char c : axiom) {
       auto it = rule.find(c);
       if (it != rule.end()) {
         newAxiom += it->second;
+        draws += drawsPerRule[c];
       } else {
         newAxiom += c;
+        draws += (c == 'F' || c == 'X') ? 1 : 0;
+      }
+      if (newAxiom.size() > kMaxLSystemLength || draws > kMaxDrawCommands) {
+        return {};
       }
     }
     axiom = std::move(newAxiom);
@@ -181,7 +200,9 @@ TreeMeshData generateTreeMeshData(const TreeParams &params) {
   turtle.length = params.length;
 
   std::stack<TurtleState> stack;
-  std::stack<Ring> ringStack;
+  // Each saved ring remembers whether it was real: a '[' before the first 'F'
+  // has no ring yet, and the branch after ']' must then start a fresh one.
+  std::stack<std::pair<Ring, bool>> ringStack;
   Ring currentRing;
   bool hasCurrentRing = false;
 
@@ -249,7 +270,7 @@ TreeMeshData generateTreeMeshData(const TreeParams &params) {
     }
     case '[':
       stack.push(turtle);
-      ringStack.push(currentRing);
+      ringStack.push({currentRing, hasCurrentRing});
       turtle.radius *= 0.707f;
       turtle.length *= params.reductionFactor;
       break;
@@ -258,9 +279,9 @@ TreeMeshData generateTreeMeshData(const TreeParams &params) {
         turtle = stack.top();
         stack.pop();
         if (!ringStack.empty()) {
-          currentRing = ringStack.top();
+          currentRing = ringStack.top().first;
+          hasCurrentRing = ringStack.top().second;
           ringStack.pop();
-          hasCurrentRing = true;
         }
       }
       break;

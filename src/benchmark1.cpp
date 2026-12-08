@@ -2,15 +2,19 @@
 #define GLFW_INCLUDE_GLCOREARB
 #include <GLFW/glfw3.h>
 
+#include "BenchParams.h"
 #include "Draw.h"
+#include "PageCache.h"
 #include "TreeMeshData.h"
 #include "helper.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <limits>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -42,27 +46,21 @@ struct OffscreenGL {
   }
 };
 
-TreeParams makeVariantParams(int iter, int v) {
-  TreeParams p;
-  p.rules['F'] = "F";
-  p.rules['X'] = "F[&X]F[\\\\\\&X]F[////&X]F[||&X]";
-  p.iteration = iter;
-  p.angle = 26.0f + (v % 10) * 1.4f;
-  p.length = 0.06f + (v % 5) * 0.008f;
-  p.reductionFactor = 0.48f + (v % 4) * 0.03f;
-  p.leafSize = 0.007f + (v % 3) * 0.001f;
-  p.flowerSize = 0.004f + (v % 3) * 0.001f;
-  p.seed = static_cast<uint32_t>(1000 + v * 37 + iter);
-  return p;
-}
-
 struct VariantResult {
   size_t vertices = 0, triangles = 0;
   uint64_t fileBytes = 0;
   Stats gen, gpuUpload;
   Stats alloc, coldRead, warmRead, nocacheRead;
   Stats coldTotal, warmTotal, nocacheTotal;
+  // Cold/no-cache reads checked for page-cache residency, and whether every
+  // one of them really started cold (<= kColdResidencyMax resident).
+  int coldChecks = 0;
+  bool coldVerified = true;
 };
+
+const std::vector<std::string> kModes = {"all",          "cold_read",
+                                         "cold_total",   "nocache_read",
+                                         "nocache_total", "rest"};
 
 bool ensureMeshFile(const TreeParams &params, const std::string &path,
                     bool skipSave, size_t &verts, size_t &tris,
@@ -103,10 +101,21 @@ bool runVariant(const TreeParams &params, const std::string &path, int runs,
 
   const bool doColdRead = (mode == "all" || mode == "cold_read");
   const bool doColdTotal = (mode == "all" || mode == "cold_total");
+  const bool doNocacheRead = (mode == "all" || mode == "nocache_read");
+  const bool doNocacheTotal = (mode == "all" || mode == "nocache_total");
   const bool doRest = (mode == "all" || mode == "rest");
 
+  // Called right before every timed cold / no-cache read: the result only
+  // counts as cold if the file was (almost) absent from the page cache.
+  auto checkCold = [&] {
+    double resident = residentFraction({path});
+    ++out.coldChecks;
+    if (resident < 0.0 || resident > kColdResidencyMax)
+      out.coldVerified = false;
+  };
+
   TreeMeshData preallocBuf;
-  if (doColdRead || doRest) {
+  if (doColdRead || doNocacheRead || doRest) {
     double unusedAlloc = 0.0;
     if (!preallocateTreeMeshBuffers(path, preallocBuf, unusedAlloc)) {
       std::cerr << "Preallocation failed: " << path << "\n";
@@ -116,6 +125,7 @@ bool runVariant(const TreeParams &params, const std::string &path, int runs,
 
   for (int r = 0; r < runs; ++r) {
     if (doColdRead) {
+      checkCold();
       double coldReadMs = 0.0;
       if (!readTreeMeshPreallocated(path, preallocBuf, false, coldReadMs))
         return false;
@@ -123,6 +133,7 @@ bool runVariant(const TreeParams &params, const std::string &path, int runs,
     }
 
     if (doColdTotal) {
+      checkCold();
       TreeMeshData freshCold;
       LoadTimingBreakdown coldB;
       if (!loadTreeMeshBinaryTimed(path, freshCold, false, coldB))
@@ -135,19 +146,26 @@ bool runVariant(const TreeParams &params, const std::string &path, int runs,
       }
     }
 
-    if (doRest) {
-      // F_NOCACHE read (isolated I/O + end-to-end)
+    // F_NOCACHE does not bypass pages that are already cached, so these modes
+    // are only meaningful right after `sudo purge` (checkCold verifies it).
+    if (doNocacheRead) {
+      checkCold();
       double nocacheReadMs = 0.0;
       if (!readTreeMeshPreallocated(path, preallocBuf, true, nocacheReadMs))
         return false;
       nocacheReads.push_back(nocacheReadMs);
+    }
 
+    if (doNocacheTotal) {
+      checkCold();
       TreeMeshData freshNocache;
       LoadTimingBreakdown nocacheB;
       if (!loadTreeMeshBinaryTimed(path, freshNocache, true, nocacheB))
         return false;
       nocacheTotals.push_back(nocacheB.totalMs);
+    }
 
+    if (doRest) {
       // Warm page-cache read: populate cache once, close, then measure
       TreeMeshData warmup;
       if (!loadTreeMeshBinary(path, warmup, false))
@@ -170,10 +188,14 @@ bool runVariant(const TreeParams &params, const std::string &path, int runs,
       gens.push_back(timeMs([&] { genData = generateTreeMeshData(params); }));
 
       if (hasGL) {
+        // Time buffer creation + upload only; the Tree (and its GL buffers)
+        // is destroyed after the timer stops.
+        std::unique_ptr<Tree> gpuTree;
         gpus.push_back(timeMs([&] {
-          Tree gpuTree(std::move(genData), true);
+          gpuTree = std::make_unique<Tree>(std::move(genData), true);
           glFinish();
         }));
+        gpuTree.reset();
       } else {
         gpus.push_back(std::numeric_limits<double>::quiet_NaN());
       }
@@ -199,7 +221,7 @@ int main(int argc, char **argv) {
   std::string outCsv = "results/bench1_io_isolated.csv";
   std::string mode = "all";
   int variants = 20, runs = 5;
-  bool skipSave = false;
+  bool skipSave = false, allowUnoptimized = false;
 
   for (int i = 1; i < argc; ++i) {
     std::string a = argv[i];
@@ -215,6 +237,18 @@ int main(int argc, char **argv) {
       runs = std::stoi(argv[++i]);
     else if (a == "--skip-save")
       skipSave = true;
+    else if (a == "--allow-unoptimized")
+      allowUnoptimized = true;
+  }
+
+  if (!kOptimizedBuild && !allowUnoptimized) {
+    std::cerr << kUnoptimizedMessage;
+    return 2;
+  }
+  if (std::find(kModes.begin(), kModes.end(), mode) == kModes.end()) {
+    std::cerr << "Unknown --mode '" << mode << "'. Use one of: all, cold_read, "
+                 "cold_total, nocache_read, nocache_total, rest.\n";
+    return 1;
   }
 
   fs::create_directories(dataDir);
@@ -234,8 +268,9 @@ int main(int argc, char **argv) {
          "warm_read_ms_mean,warm_read_ms_std,"
          "nocache_read_ms_mean,nocache_read_ms_std,"
          "cold_total_load_ms_mean,warm_total_load_ms_mean,"
-         "nocache_total_load_ms_mean\n";
+         "nocache_total_load_ms_mean,cold_verified\n";
 
+  int checkedVariants = 0, verifiedVariants = 0;
   std::cout << std::fixed << std::setprecision(3)
             << "=== Benchmark 1 (" << mode << ") ===\n"
             << "Variants/tier: " << variants << ", Runs/config: " << runs
@@ -263,7 +298,13 @@ int main(int argc, char **argv) {
           << res.coldRead.stddev << "," << res.warmRead.mean << ","
           << res.warmRead.stddev << "," << res.nocacheRead.mean << ","
           << res.nocacheRead.stddev << "," << res.coldTotal.mean << ","
-          << res.warmTotal.mean << "," << res.nocacheTotal.mean << "\n";
+          << res.warmTotal.mean << "," << res.nocacheTotal.mean << ","
+          << (res.coldChecks == 0 ? "" : (res.coldVerified ? "1" : "0"))
+          << "\n";
+      if (res.coldChecks > 0) {
+        ++checkedVariants;
+        verifiedVariants += res.coldVerified ? 1 : 0;
+      }
 
       gens.push_back(res.gen.mean);
       gpus.push_back(res.gpuUpload.mean);
@@ -299,6 +340,15 @@ int main(int argc, char **argv) {
               << "  GPU Upload   : " << sGpu.mean << " +/- " << sGpu.stddev << " ms\n\n";
   }
 
+  if (checkedVariants > 0) {
+    std::cout << "Cold check: " << verifiedVariants << "/" << checkedVariants
+              << " variants started with <= " << kColdResidencyMax * 100
+              << "% of the file in the page cache"
+              << (verifiedVariants == checkedVariants
+                      ? "\n"
+                      : " -- cold/no-cache numbers are NOT cold; run "
+                        "`sudo purge` right before this mode\n");
+  }
   std::cout << "Saved detailed CSV to " << outCsv << "\n";
   return 0;
 }

@@ -1,36 +1,98 @@
 #include "TreeMeshData.h"
 
-#include <cassert>
+#include "check.h"
+#include <cstdint>
 #include <cstdio>
 #include <iostream>
 
-int main() {
+namespace {
+
+TreeParams testParams() {
   TreeParams params;
   params.rules['F'] = "F";
   params.rules['X'] = "F[&X]F[\\\\\\&X]F[////&X]F[||&X]";
   params.iteration = 5;
   params.seed = 12345;
+  return params;
+}
 
-  TreeMeshData generated1 = generateTreeMeshData(params);
-  TreeMeshData generated2 = generateTreeMeshData(params);
-  assert(generated1 == generated2);
-  assert(generated1.totalVertices() > 0);
-  assert(generated1.totalTriangles() > 0);
+// Writes a .tmesh header (magic "TREE", version 1) with the given six counts,
+// followed by `extraBytes` zero bytes.
+void writeHeader(const std::string &path, const uint64_t (&counts)[6],
+                 size_t extraBytes) {
+  FILE *f = std::fopen(path.c_str(), "wb");
+  const uint32_t magicVersion[2] = {0x54524545, 1};
+  std::fwrite(magicVersion, sizeof(magicVersion), 1, f);
+  std::fwrite(counts, sizeof(counts), 1, f);
+  for (size_t i = 0; i < extraBytes; ++i)
+    std::fputc(0, f);
+  std::fclose(f);
+}
+
+void test_round_trip() {
+  TreeMeshData generated1 = generateTreeMeshData(testParams());
+  TreeMeshData generated2 = generateTreeMeshData(testParams());
+  CHECK(generated1 == generated2);
+  CHECK(generated1.totalVertices() > 0);
+  CHECK(generated1.totalTriangles() > 0);
 
   const std::string tmpPath = "/tmp/test_tree_mesh.bin";
-  assert(saveTreeMeshBinary(tmpPath, generated1));
+  CHECK(saveTreeMeshBinary(tmpPath, generated1));
 
   TreeMeshData loadedCached;
-  assert(loadTreeMeshBinary(tmpPath, loadedCached, false));
-  assert(generated1 == loadedCached);
+  CHECK(loadTreeMeshBinary(tmpPath, loadedCached, false));
+  CHECK(generated1 == loadedCached);
 
   TreeMeshData loadedNoCache;
-  assert(loadTreeMeshBinary(tmpPath, loadedNoCache, true));
-  assert(generated1 == loadedNoCache);
+  CHECK(loadTreeMeshBinary(tmpPath, loadedNoCache, true));
+  CHECK(generated1 == loadedNoCache);
 
   std::remove(tmpPath.c_str());
-  std::cout << "test_mesh_io PASSED (vertices=" << generated1.totalVertices()
+  std::cout << "round trip OK (vertices=" << generated1.totalVertices()
             << ", triangles=" << generated1.totalTriangles()
             << ", bytes=" << generated1.memoryBytes() << ")\n";
+}
+
+// A header claiming 2^40 vertices must be rejected before any allocation.
+void test_huge_counts_rejected() {
+  const std::string path = "/tmp/test_tree_mesh_huge.bin";
+  writeHeader(path, {uint64_t{1} << 40, 0, 0, 0, 0, 0}, 0);
+  TreeMeshData d;
+  size_t mem = 0;
+  double ms = 0.0;
+  CHECK(!loadTreeMeshBinary(path, d, false));
+  CHECK(!inspectTreeMeshHeader(path, mem));
+  CHECK(!preallocateTreeMeshBuffers(path, d, ms));
+  std::remove(path.c_str());
+}
+
+// Counts whose byte size overflows 64 bits must not wrap around to a match.
+void test_overflowing_counts_rejected() {
+  const std::string path = "/tmp/test_tree_mesh_overflow.bin";
+  writeHeader(path, {UINT64_MAX / 36 + 1, 0, 0, 0, 0, 0}, 0);
+  TreeMeshData d;
+  CHECK(!loadTreeMeshBinary(path, d, false));
+  std::remove(path.c_str());
+}
+
+void test_trailing_bytes_rejected() {
+  const std::string path = "/tmp/test_tree_mesh_trailing.bin";
+  CHECK(saveTreeMeshBinary(path, generateTreeMeshData(testParams())));
+  FILE *f = std::fopen(path.c_str(), "ab");
+  std::fputc(0, f);
+  std::fclose(f);
+  TreeMeshData d;
+  CHECK(!loadTreeMeshBinary(path, d, false));
+  std::remove(path.c_str());
+}
+
+} // namespace
+
+int main() {
+  test_round_trip();
+  test_huge_counts_rejected();
+  test_overflowing_counts_rejected();
+  test_trailing_bytes_rejected();
+  std::cout << "test_mesh_io PASSED\n";
   return 0;
 }

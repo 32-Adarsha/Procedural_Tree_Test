@@ -2,102 +2,68 @@ cmake_minimum_required(VERSION 3.16)
 
 project(procedural_flower CXX)
 
+# Benchmarks are meaningless without optimization (-O0 makes generation ~35x
+# slower), so default to Release when no build type is given.
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
 
 set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON) 
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-
 
 find_package(OpenGL REQUIRED)
 find_package(glfw3 CONFIG REQUIRED)
+find_package(glm CONFIG REQUIRED)
+find_package(Threads REQUIRED)
 
-
-add_executable(mvk_flower
-    src/app_window.cpp 
-    Shape/Draw.cpp
-    Shape/Tree.cpp
+# CPU-only mesh generation, binary I/O and streaming (no OpenGL).
+add_library(tree_core STATIC
     Shape/TreeGenerator.cpp
     Shape/TreeBinaryIO.cpp
-    vendor/imgui/imgui.cpp
-    vendor/imgui/imgui_demo.cpp
-    vendor/imgui/imgui_draw.cpp
-    vendor/imgui/imgui_tables.cpp
-    vendor/imgui/imgui_widgets.cpp
-    vendor/imgui/backends/imgui_impl_glfw.cpp
-    vendor/imgui/backends/imgui_impl_opengl3.cpp
+    Shape/AssetStreamer.cpp
+    Shape/PageCache.cpp
 )
+target_include_directories(tree_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_link_libraries(tree_core PUBLIC glm::glm-header-only Threads::Threads)
 
-target_include_directories(mvk_flower PRIVATE
-  ${CMAKE_CURRENT_SOURCE_DIR}/include
-  ${CMAKE_CURRENT_SOURCE_DIR}/vendor/imgui
-  ${CMAKE_CURRENT_SOURCE_DIR}/vendor/imgui/backends
+# OpenGL mesh upload and drawing.
+add_library(tree_render STATIC
+    Shape/Draw.cpp
+    Shape/Tree.cpp
 )
+target_link_libraries(tree_render PUBLIC tree_core OpenGL::GL glfw)
 
-target_link_libraries(mvk_flower PRIVATE
-    OpenGL::GL
-    glfw
-)
+# Interactive app: needs the Dear ImGui sources in vendor/imgui (./setup.sh).
+set(IMGUI_DIR ${CMAKE_CURRENT_SOURCE_DIR}/vendor/imgui)
+if(EXISTS ${IMGUI_DIR}/imgui.cpp)
+  add_executable(mvk_flower
+      src/app_window.cpp
+      ${IMGUI_DIR}/imgui.cpp
+      ${IMGUI_DIR}/imgui_demo.cpp
+      ${IMGUI_DIR}/imgui_draw.cpp
+      ${IMGUI_DIR}/imgui_tables.cpp
+      ${IMGUI_DIR}/imgui_widgets.cpp
+      ${IMGUI_DIR}/backends/imgui_impl_glfw.cpp
+      ${IMGUI_DIR}/backends/imgui_impl_opengl3.cpp
+  )
+  target_include_directories(mvk_flower PRIVATE ${IMGUI_DIR} ${IMGUI_DIR}/backends)
+  target_link_libraries(mvk_flower PRIVATE tree_render)
+else()
+  message(WARNING "vendor/imgui is missing: skipping the interactive app "
+                  "(mvk_flower). Run ./setup.sh to fetch it. Tests and "
+                  "benchmarks are unaffected.")
+endif()
 
+add_executable(benchmark1 src/benchmark1.cpp)
+target_link_libraries(benchmark1 PRIVATE tree_render)
 
-set(HOMEBREW_PREFIX "/opt/homebrew")
-
-
-set_target_properties(mvk_flower PROPERTIES
-    BUILD_RPATH   "${HOMEBREW_PREFIX}/lib"
-    INSTALL_RPATH "${HOMEBREW_PREFIX}/lib"
-)
+add_executable(benchmark2 src/benchmark2.cpp)
+target_link_libraries(benchmark2 PRIVATE tree_core)
 
 enable_testing()
-add_executable(test_mesh_io
-    tests/test_mesh_io.cpp
-    Shape/TreeGenerator.cpp
-    Shape/TreeBinaryIO.cpp
-)
-target_include_directories(test_mesh_io PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${HOMEBREW_PREFIX}/include
-)
-add_test(NAME test_mesh_io COMMAND test_mesh_io)
-
-add_executable(test_streamer
-    tests/test_streamer.cpp
-    Shape/AssetStreamer.cpp
-    Shape/TreeGenerator.cpp
-    Shape/TreeBinaryIO.cpp
-)
-target_include_directories(test_streamer PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${HOMEBREW_PREFIX}/include
-)
-add_test(NAME test_streamer COMMAND test_streamer)
-
-add_executable(benchmark1
-    src/benchmark1.cpp
-    Shape/Draw.cpp
-    Shape/Tree.cpp
-    Shape/TreeGenerator.cpp
-    Shape/TreeBinaryIO.cpp
-)
-target_include_directories(benchmark1 PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${HOMEBREW_PREFIX}/include
-)
-target_link_libraries(benchmark1 PRIVATE
-    OpenGL::GL
-    glfw
-)
-set_target_properties(benchmark1 PROPERTIES
-    BUILD_RPATH   "${HOMEBREW_PREFIX}/lib"
-    INSTALL_RPATH "${HOMEBREW_PREFIX}/lib"
-)
-
-add_executable(benchmark2
-    src/benchmark2.cpp
-    Shape/AssetStreamer.cpp
-    Shape/TreeGenerator.cpp
-    Shape/TreeBinaryIO.cpp
-)
-target_include_directories(benchmark2 PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${HOMEBREW_PREFIX}/include
-)
+foreach(t test_mesh_io test_streamer test_generator test_pagecache)
+  add_executable(${t} tests/${t}.cpp)
+  target_link_libraries(${t} PRIVATE tree_core)
+  add_test(NAME ${t} COMMAND ${t})
+endforeach()

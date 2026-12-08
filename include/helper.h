@@ -8,6 +8,18 @@
 
 using Clock = std::chrono::steady_clock;
 
+// True when compiled with optimizations (-O1 or higher). Benchmarks refuse to
+// run otherwise: -O0 makes generation ~35x slower and skews every comparison.
+#ifdef __OPTIMIZE__
+inline constexpr bool kOptimizedBuild = true;
+#else
+inline constexpr bool kOptimizedBuild = false;
+#endif
+
+inline constexpr const char *kUnoptimizedMessage =
+    "Refusing to benchmark an unoptimized build. Configure with "
+    "-DCMAKE_BUILD_TYPE=Release or pass --allow-unoptimized.\n";
+
 struct Stats {
   double mean = 0.0;
   double stddev = 0.0;

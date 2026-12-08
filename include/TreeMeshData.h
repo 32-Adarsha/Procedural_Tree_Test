@@ -83,7 +83,18 @@ struct LoadTimingBreakdown {
   double totalMs = 0.0;
 };
 
+/// Longest L-system command string the generator will expand (64 Mi chars).
+constexpr size_t kMaxLSystemLength = size_t{64} << 20;
+
+/// Most geometry-producing commands ('F' and 'X') the generator will draw.
+/// One 'F' adds ~756 bytes of mesh, so 1 Mi commands is at most ~0.75 GB.
+/// The largest benchmark tree uses about 40 K.
+constexpr size_t kMaxDrawCommands = size_t{1} << 20;
+
 /// Generates procedural tree geometry purely in CPU memory (thread-safe, no OpenGL).
+/// Returns an empty TreeMeshData if the expanded L-system would exceed
+/// kMaxLSystemLength or kMaxDrawCommands (e.g. user-typed rules that grow
+/// exponentially).
 TreeMeshData generateTreeMeshData(const TreeParams &params);
 
 /// Saves a TreeMeshData to a compact binary file.

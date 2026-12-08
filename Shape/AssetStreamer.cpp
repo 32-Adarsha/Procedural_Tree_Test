@@ -117,11 +117,33 @@ BackgroundPrefetcher::waitFor(const std::string &key) {
 
 void BackgroundPrefetcher::reset() {
   std::unique_lock<std::mutex> lock(mutex_);
+  // Queued requests will never run, so they are no longer pending; only the
+  // request the worker is loading right now remains to be waited for.
+  for (const Request &req : queue_)
+    pendingOrActive_.erase(req.key);
   queue_.clear();
   doneCv_.wait(lock, [&]() { return pendingOrActive_.empty(); });
   ready_.clear();
   bytesRequested_ = 0;
   completedCount_ = 0;
+}
+
+std::vector<std::pair<std::string, std::shared_ptr<const TreeMeshData>>>
+BackgroundPrefetcher::drainReady() {
+  std::lock_guard<std::mutex> lock(mutex_);
+  std::vector<std::pair<std::string, std::shared_ptr<const TreeMeshData>>> out(
+      std::make_move_iterator(ready_.begin()),
+      std::make_move_iterator(ready_.end()));
+  ready_.clear();
+  return out;
+}
+
+size_t BackgroundPrefetcher::readyBytes() const {
+  std::lock_guard<std::mutex> lock(mutex_);
+  size_t total = 0;
+  for (const auto &entry : ready_)
+    total += entry.second->memoryBytes();
+  return total;
 }
 
 void BackgroundPrefetcher::workerLoop() {
