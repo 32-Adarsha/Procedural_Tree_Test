@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cstring>
 #include <fcntl.h>
+#include <sys/stat.h>
 #include <iostream>
 #include <unistd.h>
 
@@ -86,9 +87,37 @@ bool enableNoCacheIfRequested(int fd, bool noCache, const std::string &path) {
 #endif
 }
 
+// Total file size implied by the header; false if it overflows 64 bits.
+bool expectedFileSize(const BinaryHeader &hdr, uint64_t &outBytes) {
+  const uint64_t verts[3] = {hdr.trunkVertCount, hdr.leafVertCount,
+                             hdr.flowerVertCount};
+  const uint64_t idx[3] = {hdr.trunkIdxCount, hdr.leafIdxCount,
+                           hdr.flowerIdxCount};
+  uint64_t total = sizeof(BinaryHeader);
+  for (int i = 0; i < 3; ++i) {
+    uint64_t vBytes = 0, iBytes = 0;
+    if (__builtin_mul_overflow(verts[i], sizeof(Vertex), &vBytes) ||
+        __builtin_mul_overflow(idx[i], sizeof(unsigned int), &iBytes) ||
+        __builtin_add_overflow(total, vBytes, &total) ||
+        __builtin_add_overflow(total, iBytes, &total)) {
+      return false;
+    }
+  }
+  outBytes = total;
+  return true;
+}
+
+// Reads and validates the header. Counts must match the actual file size, so
+// a corrupt or hostile header can never trigger a huge allocation.
 bool readHeader(int fd, BinaryHeader &hdr) {
-  return readExact(fd, &hdr, sizeof(hdr)) && hdr.magic == kTreeMeshMagic &&
-         hdr.version == kTreeMeshVersion;
+  if (!readExact(fd, &hdr, sizeof(hdr)) || hdr.magic != kTreeMeshMagic ||
+      hdr.version != kTreeMeshVersion) {
+    return false;
+  }
+  struct stat st;
+  uint64_t expected = 0;
+  return ::fstat(fd, &st) == 0 && expectedFileSize(hdr, expected) &&
+         expected == static_cast<uint64_t>(st.st_size);
 }
 
 bool writeMeshBuffers(int fd, const MeshBuffers &mb) {
