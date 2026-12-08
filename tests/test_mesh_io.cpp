@@ -1,6 +1,7 @@
-#include "TreeMeshData.h"
-
 #include "check.h"
+#include "core/TreeGenerator.h"
+#include "io/MeshFile.h"
+
 #include <cstdint>
 #include <cstdio>
 #include <iostream>
@@ -37,20 +38,51 @@ void test_round_trip() {
   CHECK(generated1.totalTriangles() > 0);
 
   const std::string tmpPath = "/tmp/test_tree_mesh.bin";
-  CHECK(saveTreeMeshBinary(tmpPath, generated1));
+  CHECK(saveMesh(tmpPath, generated1));
 
   TreeMeshData loadedCached;
-  CHECK(loadTreeMeshBinary(tmpPath, loadedCached, false));
+  CHECK(loadMesh(tmpPath, loadedCached, false));
   CHECK(generated1 == loadedCached);
 
   TreeMeshData loadedNoCache;
-  CHECK(loadTreeMeshBinary(tmpPath, loadedNoCache, true));
+  CHECK(loadMesh(tmpPath, loadedNoCache, true));
   CHECK(generated1 == loadedNoCache);
 
   std::remove(tmpPath.c_str());
   std::cout << "round trip OK (vertices=" << generated1.totalVertices()
             << ", triangles=" << generated1.totalTriangles()
             << ", bytes=" << generated1.memoryBytes() << ")\n";
+}
+
+// The benchmark's split loaders (allocate, then read) and the timed loader
+// must give the same mesh as a plain load.
+void test_split_and_timed_load() {
+  TreeMeshData generated = generateTreeMeshData(testParams());
+  const std::string path = "/tmp/test_tree_mesh_split.bin";
+  CHECK(saveMesh(path, generated));
+
+  size_t memoryBytes = 0;
+  CHECK(readMeshSize(path, memoryBytes));
+  CHECK(memoryBytes == generated.memoryBytes());
+
+  TreeMeshData split;
+  double allocationMs = -1.0, readMs = -1.0;
+  CHECK(allocateFromHeader(path, split, allocationMs));
+  CHECK(split.totalVertices() == generated.totalVertices());
+  CHECK(readIntoAllocated(path, split, false, readMs));
+  CHECK(split == generated);
+  CHECK(allocationMs >= 0.0 && readMs >= 0.0);
+
+  TreeMeshData timed;
+  LoadTimes times;
+  CHECK(loadMeshTimed(path, timed, true, times));
+  CHECK(timed == generated);
+  CHECK(times.totalMs >= times.allocationMs + times.readMs);
+
+  // Reading into buffers of the wrong size must fail instead of overflowing.
+  TreeMeshData wrongSize;
+  CHECK(!readIntoAllocated(path, wrongSize, false, readMs));
+  std::remove(path.c_str());
 }
 
 // A header claiming 2^40 vertices must be rejected before any allocation.
@@ -60,9 +92,9 @@ void test_huge_counts_rejected() {
   TreeMeshData d;
   size_t mem = 0;
   double ms = 0.0;
-  CHECK(!loadTreeMeshBinary(path, d, false));
-  CHECK(!inspectTreeMeshHeader(path, mem));
-  CHECK(!preallocateTreeMeshBuffers(path, d, ms));
+  CHECK(!loadMesh(path, d, false));
+  CHECK(!readMeshSize(path, mem));
+  CHECK(!allocateFromHeader(path, d, ms));
   std::remove(path.c_str());
 }
 
@@ -71,18 +103,18 @@ void test_overflowing_counts_rejected() {
   const std::string path = "/tmp/test_tree_mesh_overflow.bin";
   writeHeader(path, {UINT64_MAX / 36 + 1, 0, 0, 0, 0, 0}, 0);
   TreeMeshData d;
-  CHECK(!loadTreeMeshBinary(path, d, false));
+  CHECK(!loadMesh(path, d, false));
   std::remove(path.c_str());
 }
 
 void test_trailing_bytes_rejected() {
   const std::string path = "/tmp/test_tree_mesh_trailing.bin";
-  CHECK(saveTreeMeshBinary(path, generateTreeMeshData(testParams())));
+  CHECK(saveMesh(path, generateTreeMeshData(testParams())));
   FILE *f = std::fopen(path.c_str(), "ab");
   std::fputc(0, f);
   std::fclose(f);
   TreeMeshData d;
-  CHECK(!loadTreeMeshBinary(path, d, false));
+  CHECK(!loadMesh(path, d, false));
   std::remove(path.c_str());
 }
 
@@ -90,6 +122,7 @@ void test_trailing_bytes_rejected() {
 
 int main() {
   test_round_trip();
+  test_split_and_timed_load();
   test_huge_counts_rejected();
   test_overflowing_counts_rejected();
   test_trailing_bytes_rejected();

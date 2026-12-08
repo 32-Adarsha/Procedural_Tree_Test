@@ -1,8 +1,10 @@
-#include "AssetStreamer.h"
-#include "BenchParams.h"
-#include "TreeMeshData.h"
-
 #include "check.h"
+#include "common/VariantParams.h"
+#include "core/TreeGenerator.h"
+#include "io/MeshFile.h"
+#include "streaming/AssetCache.h"
+#include "streaming/Prefetcher.h"
+
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -35,7 +37,7 @@ void test_lru_cache() {
   CHECK(cache.currentBytes() <= cache.maxBytes());
 
   // Touch t1 so t2 becomes LRU
-  std::shared_ptr<const TreeMeshData> out;
+  MeshPtr out;
   CHECK(cache.get("t1", out));
   CHECK(out == m1);
 
@@ -51,15 +53,17 @@ void test_lru_cache() {
 void test_prefetch_load() {
   TreeMeshData m1 = generateTreeMeshData(smallParams(99));
   const std::string tmpPath = "/tmp/test_prefetch_mesh.bin";
-  CHECK(saveTreeMeshBinary(tmpPath, m1));
+  CHECK(saveMesh(tmpPath, m1));
   {
-    BackgroundPrefetcher prefetcher(true);
+    Prefetcher prefetcher(true);
     prefetcher.enqueue("t1", tmpPath);
     auto loaded = prefetcher.waitFor("t1");
     CHECK(loaded != nullptr);
     CHECK(*loaded == m1);
     CHECK(prefetcher.completedCount() == 1);
     CHECK(prefetcher.bytesRequested() > 0);
+    // Never requested: returns at once instead of waiting.
+    CHECK(prefetcher.waitFor("never-requested") == nullptr);
   }
   std::remove(tmpPath.c_str());
 }
@@ -71,9 +75,9 @@ std::string largeMeshPath(int i) {
 // reset() while requests are still queued must return, not deadlock.
 void test_reset_with_queued_items() {
   for (int i = 0; i < 6; ++i)
-    CHECK(saveTreeMeshBinary(largeMeshPath(i),
+    CHECK(saveMesh(largeMeshPath(i),
                              generateTreeMeshData(makeVariantParams(7, i))));
-  BackgroundPrefetcher pf(false);
+  Prefetcher pf(false);
   for (int i = 0; i < 6; ++i)
     pf.enqueue("k" + std::to_string(i), largeMeshPath(i));
   auto fut = std::async(std::launch::async, [&] { pf.reset(); });
@@ -84,7 +88,7 @@ void test_reset_with_queued_items() {
   }
   CHECK(pf.completedCount() == 0);
   for (int i = 0; i < 6; ++i)
-    CHECK(pf.takeReady("k" + std::to_string(i)) == nullptr);
+    CHECK(pf.waitFor("k" + std::to_string(i)) == nullptr);
   for (int i = 0; i < 6; ++i)
     std::remove(largeMeshPath(i).c_str());
 }
@@ -94,9 +98,9 @@ void test_reset_with_queued_items() {
 void test_drain_ready() {
   TreeMeshData ma = generateTreeMeshData(smallParams(7));
   TreeMeshData mb = generateTreeMeshData(smallParams(8));
-  CHECK(saveTreeMeshBinary("/tmp/test_drain_a.bin", ma));
-  CHECK(saveTreeMeshBinary("/tmp/test_drain_b.bin", mb));
-  BackgroundPrefetcher pf(false);
+  CHECK(saveMesh("/tmp/test_drain_a.bin", ma));
+  CHECK(saveMesh("/tmp/test_drain_b.bin", mb));
+  Prefetcher pf(false);
   pf.enqueue("a", "/tmp/test_drain_a.bin");
   pf.enqueue("b", "/tmp/test_drain_b.bin");
   auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);

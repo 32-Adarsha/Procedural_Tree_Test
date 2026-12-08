@@ -1,6 +1,7 @@
-#include "BenchParams.h"
-#include "TreeMeshData.h"
 #include "check.h"
+#include "common/VariantParams.h"
+#include "core/LSystem.h"
+#include "core/TreeGenerator.h"
 
 #include <cmath>
 #include <iostream>
@@ -9,6 +10,15 @@ namespace {
 
 bool finite(const glm::vec3 &v) {
   return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
+}
+
+void test_expand_lsystem() {
+  std::map<char, std::string> rules = {{'X', "F[X]"}};
+  CHECK(expandLSystem("X", rules, 0) == "X");
+  CHECK(expandLSystem("X", rules, 2) == "F[F[X]]");
+  CHECK(expandLSystem("+X-", rules, 1) == "+F[X]-"); // no rule: copied
+  // Over the draw-command cap (2^21 'F's) the result is empty.
+  CHECK(expandLSystem("F", {{'F', "FF"}}, 21).empty());
 }
 
 // A branch that opens before any 'F' has no ring to continue from; the first
@@ -72,6 +82,7 @@ void test_geometry_cap() {
 } // namespace
 
 int main() {
+  test_expand_lsystem();
   test_branch_before_first_forward();
   test_benchmark_geometry_unchanged();
   test_mesh_valid();

@@ -17,28 +17,52 @@ find_package(glfw3 CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)
 find_package(Threads REQUIRED)
 
-# CPU-only mesh generation, binary I/O and streaming (no OpenGL).
-add_library(tree_core STATIC
-    Shape/TreeGenerator.cpp
-    Shape/TreeBinaryIO.cpp
-    Shape/AssetStreamer.cpp
-    Shape/PageCache.cpp
-)
-target_include_directories(tree_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
-target_link_libraries(tree_core PUBLIC glm::glm-header-only Threads::Threads)
+# Libraries: one per folder in src/. Headers are included as "module/File.h".
+# Dependencies: io uses core, streaming uses io, render uses core.
 
-# OpenGL mesh upload and drawing.
+# L-system and tree mesh generation (CPU only).
+add_library(tree_core STATIC
+    src/core/LSystem.cpp
+    src/core/MeshBuilder.cpp
+    src/core/TreeGenerator.cpp
+)
+target_include_directories(tree_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(tree_core PUBLIC glm::glm-header-only)
+
+# .tmesh files and the page-cache check.
+add_library(tree_io STATIC
+    src/io/MeshFile.cpp
+    src/io/PageCache.cpp
+)
+target_link_libraries(tree_io PUBLIC tree_core)
+
+# LRU cache and background prefetcher.
+add_library(tree_streaming STATIC
+    src/streaming/AssetCache.cpp
+    src/streaming/Prefetcher.cpp
+)
+target_link_libraries(tree_streaming PUBLIC tree_io Threads::Threads)
+
+# OpenGL upload and drawing.
 add_library(tree_render STATIC
-    Shape/Draw.cpp
-    Shape/Tree.cpp
+    src/render/GpuMesh.cpp
+    src/render/TreeModel.cpp
+    src/render/Shader.cpp
 )
 target_link_libraries(tree_render PUBLIC tree_core OpenGL::GL glfw)
 
-# Interactive app: needs the Dear ImGui sources in vendor/imgui (./setup.sh).
+# Header-only helpers shared by the benchmarks (and some tests).
+add_library(bench_common INTERFACE)
+target_include_directories(bench_common INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/benchmarks)
+target_link_libraries(bench_common INTERFACE tree_core)
+
+# Interactive viewer: needs the Dear ImGui sources in vendor/imgui (./setup.sh).
 set(IMGUI_DIR ${CMAKE_CURRENT_SOURCE_DIR}/vendor/imgui)
 if(EXISTS ${IMGUI_DIR}/imgui.cpp)
   add_executable(mvk_flower
-      src/app_window.cpp
+      src/app/main.cpp
+      src/app/AppWindow.cpp
+      src/app/SettingsPanel.cpp
       ${IMGUI_DIR}/imgui.cpp
       ${IMGUI_DIR}/imgui_demo.cpp
       ${IMGUI_DIR}/imgui_draw.cpp
@@ -55,15 +79,38 @@ else()
                   "benchmarks are unaffected.")
 endif()
 
-add_executable(benchmark1 src/benchmark1.cpp)
-target_link_libraries(benchmark1 PRIVATE tree_render)
+# Benchmark 1: generate vs. load.
+add_executable(benchmark1
+    benchmarks/bench1/main.cpp
+    benchmarks/bench1/Options.cpp
+    benchmarks/bench1/Measure.cpp
+    benchmarks/bench1/OffscreenContext.cpp
+    benchmarks/bench1/Report.cpp
+)
+target_link_libraries(benchmark1 PRIVATE tree_io tree_render bench_common)
 
-add_executable(benchmark2 src/benchmark2.cpp)
-target_link_libraries(benchmark2 PRIVATE tree_core)
+# Benchmark 2: on-demand vs. prefetch streaming.
+add_executable(benchmark2
+    benchmarks/bench2/main.cpp
+    benchmarks/bench2/Options.cpp
+    benchmarks/bench2/Configs.cpp
+    benchmarks/bench2/Dataset.cpp
+    benchmarks/bench2/CameraPath.cpp
+    benchmarks/bench2/Simulation.cpp
+    benchmarks/bench2/Report.cpp
+)
+target_link_libraries(benchmark2 PRIVATE tree_streaming bench_common)
 
+# Unit tests (run with ctest).
 enable_testing()
-foreach(t test_mesh_io test_streamer test_generator test_pagecache)
-  add_executable(${t} tests/${t}.cpp)
-  target_link_libraries(${t} PRIVATE tree_core)
-  add_test(NAME ${t} COMMAND ${t})
-endforeach()
+
+function(add_unit_test name)
+  add_executable(${name} tests/${name}.cpp)
+  target_link_libraries(${name} PRIVATE ${ARGN})
+  add_test(NAME ${name} COMMAND ${name})
+endfunction()
+
+add_unit_test(test_mesh_io tree_io)
+add_unit_test(test_streamer tree_streaming bench_common)
+add_unit_test(test_generator bench_common)
+add_unit_test(test_pagecache tree_io)

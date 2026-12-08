@@ -1,6 +1,6 @@
-#include "PageCache.h"
-
 #include "check.h"
+#include "io/PageCache.h"
+
 #include <cstdio>
 #include <cstdlib>
 #include <fcntl.h>
