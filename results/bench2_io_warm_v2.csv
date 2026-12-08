@@ -1,0 +1,8 @@
+cache_mode,movement,method,wait_ms_mean,wait_ms_std,avg_frame_ms_mean,avg_frame_ms_std,p95_frame_ms_mean,p95_frame_ms_std,stalls_gt33ms_mean,stalls_gt33ms_std,peak_cache_mb_mean,bytes_requested_mb_mean
+warm_pagecache,sequential,on_demand,287.171,83.3793,14.3439,0.85332,23.3348,3.64228,0,0,120.336,722.042
+warm_pagecache,sequential,prefetch,12.9162,0.816682,12.2063,0.0516362,12.5809,0.00617604,0,0,120.336,746.118
+warm_pagecache,random,on_demand,312.051,19.7634,14.6595,0.144094,27.3836,0.817347,0,0,120.339,577.93
+warm_pagecache,random,prefetch,205.815,16.8047,13.8371,0.269237,24.5174,1.75404,0,0,120.339,770.409
+warm_pagecache,grid_walk,on_demand,268.41,7.25929,14.2938,0.0932024,27.2311,0.682013,0.2,0.4,120.343,481.287
+warm_pagecache,grid_walk,directional,104.292,3.35392,12.9692,0.0796447,21.3335,0.681613,0,0,120.343,505.4
+warm_pagecache,grid_walk,neighbor_4,12.1453,3.96509,12.2525,0.0820064,12.5799,0.00870177,0,0,120.343,674.918
