@@ -1,6 +1,6 @@
 #include "TreeMeshData.h"
 
-#include <cassert>
+#include "check.h"
 #include <cstdio>
 #include <iostream>
 
@@ -13,20 +13,20 @@ int main() {
 
   TreeMeshData generated1 = generateTreeMeshData(params);
   TreeMeshData generated2 = generateTreeMeshData(params);
-  assert(generated1 == generated2);
-  assert(generated1.totalVertices() > 0);
-  assert(generated1.totalTriangles() > 0);
+  CHECK(generated1 == generated2);
+  CHECK(generated1.totalVertices() > 0);
+  CHECK(generated1.totalTriangles() > 0);
 
   const std::string tmpPath = "/tmp/test_tree_mesh.bin";
-  assert(saveTreeMeshBinary(tmpPath, generated1));
+  CHECK(saveTreeMeshBinary(tmpPath, generated1));
 
   TreeMeshData loadedCached;
-  assert(loadTreeMeshBinary(tmpPath, loadedCached, false));
-  assert(generated1 == loadedCached);
+  CHECK(loadTreeMeshBinary(tmpPath, loadedCached, false));
+  CHECK(generated1 == loadedCached);
 
   TreeMeshData loadedNoCache;
-  assert(loadTreeMeshBinary(tmpPath, loadedNoCache, true));
-  assert(generated1 == loadedNoCache);
+  CHECK(loadTreeMeshBinary(tmpPath, loadedNoCache, true));
+  CHECK(generated1 == loadedNoCache);
 
   std::remove(tmpPath.c_str());
   std::cout << "test_mesh_io PASSED (vertices=" << generated1.totalVertices()

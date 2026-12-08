@@ -1,7 +1,7 @@
 #include "AssetStreamer.h"
 #include "TreeMeshData.h"
 
-#include <cassert>
+#include "check.h"
 #include <cstdio>
 #include <iostream>
 
@@ -23,34 +23,34 @@ int main() {
   AssetCache cache(maxOne * 2 + 64);
   cache.put("t1", m1);
   cache.put("t2", m2);
-  assert(cache.entryCount() == 2);
-  assert(cache.currentBytes() <= cache.maxBytes());
+  CHECK(cache.entryCount() == 2);
+  CHECK(cache.currentBytes() <= cache.maxBytes());
 
   // Touch t1 so t2 becomes LRU
   std::shared_ptr<const TreeMeshData> out;
-  assert(cache.get("t1", out));
-  assert(out == m1);
+  CHECK(cache.get("t1", out));
+  CHECK(out == m1);
 
   // Inserting t3 must evict t2, keeping t1 and t3
   cache.put("t3", m3);
-  assert(cache.entryCount() == 2);
-  assert(cache.evictions() == 1);
-  assert(cache.contains("t1"));
-  assert(!cache.contains("t2"));
-  assert(cache.contains("t3"));
+  CHECK(cache.entryCount() == 2);
+  CHECK(cache.evictions() == 1);
+  CHECK(cache.contains("t1"));
+  CHECK(!cache.contains("t2"));
+  CHECK(cache.contains("t3"));
 
   // Test BackgroundPrefetcher
   const std::string tmpPath = "/tmp/test_prefetch_mesh.bin";
-  assert(saveTreeMeshBinary(tmpPath, *m1));
+  CHECK(saveTreeMeshBinary(tmpPath, *m1));
 
   {
     BackgroundPrefetcher prefetcher(true);
     prefetcher.enqueue("t1", tmpPath);
     auto loaded = prefetcher.waitFor("t1");
-    assert(loaded != nullptr);
-    assert(*loaded == *m1);
-    assert(prefetcher.completedCount() == 1);
-    assert(prefetcher.bytesRequested() > 0);
+    CHECK(loaded != nullptr);
+    CHECK(*loaded == *m1);
+    CHECK(prefetcher.completedCount() == 1);
+    CHECK(prefetcher.bytesRequested() > 0);
   }
 
   std::remove(tmpPath.c_str());
