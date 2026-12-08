@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Creates a clean zip of the project to send to someone else: every committed
+# file plus the Dear ImGui sources, without build output, test data or .git.
+#
+# Usage: ./make_zip.sh [output.zip]     (default: ../Procedural_Tree_Test.zip)
+set -euo pipefail
+cd "$(dirname "$0")"
+
+NAME=Procedural_Tree_Test
+OUT=${1:-../$NAME.zip}
+
+[[ -d .git ]] || { echo "Run this from the git checkout of the project." >&2; exit 1; }
+if [[ -n "$(git status --porcelain)" ]]; then
+  echo "Warning: uncommitted changes are NOT included (the zip contains the last commit)." >&2
+fi
+
+STAGE=$(mktemp -d)
+trap 'rm -rf "$STAGE"' EXIT
+git archive --format=tar --prefix="$NAME/" HEAD | tar -x -C "$STAGE"
+if [[ -f vendor/imgui/imgui.cpp ]]; then
+  mkdir -p "$STAGE/$NAME/vendor/imgui"
+  rsync -a --exclude .git vendor/imgui/ "$STAGE/$NAME/vendor/imgui/"
+else
+  echo "Note: vendor/imgui is missing; the recipient's ./setup.sh will download it." >&2
+fi
+
+OUT_ABS="$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")"
+rm -f "$OUT_ABS"
+(cd "$STAGE" && zip -qr "$OUT_ABS" "$NAME")
+echo "Created $OUT_ABS ($(du -h "$OUT_ABS" | cut -f1))"
