@@ -193,7 +193,7 @@ dataset_mb = float(rows[0]["budget_mb"]) / 0.25
 print(f"{min(1.0, peak / dataset_mb):.4f}")
 PY
 )
-step "Benchmark 2: warm, every strategy given the largest prefetch peak as budget ($EQUAL_FRAC of dataset)"
+step "Benchmark 2: warm, budget raised to the largest prefetch peak ($EQUAL_FRAC of dataset) for an equal-memory comparison"
 "$BIN/benchmark2" "${B2_COMMON[@]}" --only warm --budget-frac "$EQUAL_FRAC" \
   --out "$OUT/bench2_warm_equal_mem.csv" > "$TMP/b2_equal.log" 2>&1 ||
   { tail -3 "$TMP/b2_equal.log" >&2; die "benchmark2 equal-memory run failed."; }
@@ -253,14 +253,17 @@ budget = float(next(iter(warm2.values()))["budget_mb"])
 eq_budget = float(next(iter(eq2.values()))["budget_mb"])
 print(f"\nBenchmark 2: total wait for assets in ms (lower is better); budget {budget:.0f} MB")
 print(f"  {'movement / method':28s}{'cold':>10s}{'warm':>10s}{'peak MB':>10s}"
-      f"{'warm @ ' + format(eq_budget, '.0f') + ' MB':>16s}")
+      f"{'on-demand @ ' + format(eq_budget, '.0f') + ' MB':>22s}")
 for key, r in warm2.items():
     c = cold2.get(key)
     e = eq2.get(key)
+    # Equal-memory column: on-demand only (prefetch rows overshoot their budget again).
+    equal = f"{float(e['wait_ms_mean']):22.1f}" if e and key[1] == "on_demand" else f"{'-':>22s}"
     print(f"  {key[0] + ' / ' + key[1]:28s}"
           f"{(float(c['wait_ms_mean']) if c else float('nan')):10.1f}"
-          f"{float(r['wait_ms_mean']):10.1f}{float(r['peak_mem_mb_mean']):10.1f}"
-          f"{(float(e['wait_ms_mean']) if e else float('nan')):16.1f}")
+          f"{float(r['wait_ms_mean']):10.1f}{float(r['peak_mem_mb_mean']):10.1f}" + equal)
+print("  (prefetch trees that finish mid-frame join the cache at the next frame, so prefetch rows")
+print("   can peak above the budget; the last column gives on-demand that much memory)")
 
 problems = []
 if cold:

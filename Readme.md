@@ -114,8 +114,12 @@ pure read with `F_NOCACHE` right after a purge; and uploading it to the GPU.
 **Benchmark 2: streaming.** A camera visits 20 regions (3 trees each) with a
 memory budget of 25 % of the dataset (LRU cache), moving sequentially,
 randomly, or on a 5×4 grid. It compares loading on demand with prefetching
-the next region (directional) or all 4 grid neighbours. Prefetched trees count
-against the same memory budget as cached ones. A frame costs 10 ms of simulated
+the next region (directional) or all 4 grid neighbours. Prefetched trees join
+the LRU cache, and so its budget, at the start of the next frame; trees that
+finish loading during a frame wait outside it until then, so prefetch rows can
+peak somewhat above the budget. `peak_mem_mb` reports that true peak, and an
+extra run gives on-demand loading the largest prefetch peak as its budget so
+the two can be compared at equal memory. A frame costs 10 ms of simulated
 work plus any time spent waiting for trees; frames over 33 ms count as stalls.
 
 **How "cold" is verified.** macOS's `F_NOCACHE` does *not* skip data that is
@@ -141,7 +145,7 @@ completely would need page-aligned data in the file, i.e. a file-format change.
 | `summary.txt` | Short table of the main numbers (printed at the end of the run) |
 | `bench1_io_verified.csv` | One row per tree: size, generation time, cold/warm/no-cache load and read times (ms, mean and std), GPU upload, `cold_verified` |
 | `bench2_io_cold.csv`, `bench2_io_warm.csv` | One row per movement × method: total wait, average and 95th-percentile frame time, stalls, `peak_mem_mb` (cache + prefetched), MB read, `budget_mb`, `cold_verified` |
-| `bench2_warm_equal_mem.csv` | Warm run where every method gets the largest prefetch peak as its budget, to separate the benefit of prefetching from the benefit of extra memory |
+| `bench2_warm_equal_mem.csv` | Warm run with the budget raised to the largest prefetch peak. Compare its `on_demand` rows with the prefetch rows of `bench2_io_warm.csv` to separate the benefit of prefetching from the benefit of extra memory (its own prefetch rows overshoot again and are not used) |
 | `run_info.txt` | Machine, SSD, macOS, compiler and git commit of the run |
 | `pre-fix/` | Results produced before the correctness fixes, with notes on their known problems |
 
