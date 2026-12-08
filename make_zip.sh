@@ -18,7 +18,7 @@ for arg in "$@"; do
 done
 
 [[ -d .git ]] || { echo "Run this from the git checkout of the project." >&2; exit 1; }
-if [[ -n "$(git status --porcelain)" ]]; then
+if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
   echo "Warning: uncommitted changes are NOT included (the zip contains the last commit)." >&2
 fi
 
