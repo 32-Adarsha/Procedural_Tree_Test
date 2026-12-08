@@ -13,6 +13,8 @@
 #include <thread>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
+#include <vector>
 
 /// Memory-bounded LRU cache for loaded TreeMeshData assets.
 class AssetCache {
@@ -67,6 +69,14 @@ public:
   /// Clears pending/ready state (does not stop the worker thread).
   void reset();
 
+  /// Removes and returns every completed asset, so the caller can move them
+  /// into its own (budgeted) cache.
+  std::vector<std::pair<std::string, std::shared_ptr<const TreeMeshData>>>
+  drainReady();
+
+  /// Bytes held by completed assets that have not been taken or drained yet.
+  size_t readyBytes() const;
+
   uint64_t bytesRequested() const { return bytesRequested_.load(); }
   size_t completedCount() const { return completedCount_.load(); }
 
@@ -81,7 +91,7 @@ private:
   bool noCache_;
   bool stop_ = false;
   std::thread worker_;
-  std::mutex mutex_;
+  mutable std::mutex mutex_;
   std::condition_variable cv_;
   std::condition_variable doneCv_;
 
