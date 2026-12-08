@@ -83,7 +83,12 @@ struct LoadTimingBreakdown {
   double totalMs = 0.0;
 };
 
+/// Longest L-system command string the generator will expand (64 Mi chars).
+constexpr size_t kMaxLSystemLength = size_t{64} << 20;
+
 /// Generates procedural tree geometry purely in CPU memory (thread-safe, no OpenGL).
+/// Returns an empty TreeMeshData if the expanded L-system string would exceed
+/// kMaxLSystemLength (e.g. user-typed rules that grow exponentially).
 TreeMeshData generateTreeMeshData(const TreeParams &params);
 
 /// Saves a TreeMeshData to a compact binary file.

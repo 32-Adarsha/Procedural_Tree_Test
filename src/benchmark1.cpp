@@ -2,6 +2,7 @@
 #define GLFW_INCLUDE_GLCOREARB
 #include <GLFW/glfw3.h>
 
+#include "BenchParams.h"
 #include "Draw.h"
 #include "TreeMeshData.h"
 #include "helper.h"
@@ -41,20 +42,6 @@ struct OffscreenGL {
     }
   }
 };
-
-TreeParams makeVariantParams(int iter, int v) {
-  TreeParams p;
-  p.rules['F'] = "F";
-  p.rules['X'] = "F[&X]F[\\\\\\&X]F[////&X]F[||&X]";
-  p.iteration = iter;
-  p.angle = 26.0f + (v % 10) * 1.4f;
-  p.length = 0.06f + (v % 5) * 0.008f;
-  p.reductionFactor = 0.48f + (v % 4) * 0.03f;
-  p.leafSize = 0.007f + (v % 3) * 0.001f;
-  p.flowerSize = 0.004f + (v % 3) * 0.001f;
-  p.seed = static_cast<uint32_t>(1000 + v * 37 + iter);
-  return p;
-}
 
 struct VariantResult {
   size_t vertices = 0, triangles = 0;

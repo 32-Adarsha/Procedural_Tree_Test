@@ -61,7 +61,7 @@ add_executable(benchmark2 src/benchmark2.cpp)
 target_link_libraries(benchmark2 PRIVATE tree_core)
 
 enable_testing()
-foreach(t test_mesh_io test_streamer)
+foreach(t test_mesh_io test_streamer test_generator)
   add_executable(${t} tests/${t}.cpp)
   target_link_libraries(${t} PRIVATE tree_core)
   add_test(NAME ${t} COMMAND ${t})
