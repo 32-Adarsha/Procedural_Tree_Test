@@ -77,8 +77,11 @@ build-release/benchmark1 --mode rest --out /tmp/b1.csv
 # One cold trial (must follow a purge, or it is flagged cold_verified=0):
 sudo purge && build-release/benchmark1 --skip-save --mode cold_total --runs 1 --out /tmp/b1_cold.csv
 
-# Benchmark 2, cold then warm:
-sudo purge && build-release/benchmark2 --only cold --out /tmp/b2_cold.csv
+# Benchmark 2: one cold run of one configuration (purge before every cold run):
+build-release/benchmark2 --only cold --list-configs
+sudo purge && build-release/benchmark2 --only cold --config grid_walk/neighbor_4 --runs 1 --out /tmp/b2_cold.csv
+
+# Benchmark 2, all warm configurations:
 build-release/benchmark2 --only warm --out /tmp/b2_warm.csv
 ```
 
@@ -91,9 +94,10 @@ build-release/benchmark2 --only warm --out /tmp/b2_warm.csv
 | `benchmark2` option | Meaning |
 |---|---|
 | `--only cold\|warm` | Run only the cold (F_NOCACHE, after purge) or warm (page cache) configurations |
+| `--config M/m`, `--list-configs` | Run one configuration, e.g. `random/prefetch`; list the names |
 | `--budget-frac F` | Memory budget as a fraction of the dataset (default 0.25) |
 | `--runs N`, `--visits N`, `--frame-work-ms N` | Repetitions (5), camera moves per run (30), simulated frame work (10 ms) |
-| `--allow-cached-cold` | Run cold configs even if the data is cached (rows marked `cold_verified=0`) |
+| `--allow-cached-cold` | Run cold runs even if data is cached (rows marked `cold_verified=0`) instead of refusing |
 
 ---
 
@@ -115,11 +119,20 @@ against the same memory budget as cached ones. A frame costs 10 ms of simulated
 work plus any time spent waiting for trees; frames over 33 ms count as stalls.
 
 **How "cold" is verified.** macOS's `F_NOCACHE` does *not* skip data that is
-already cached, so a "cold" read is only cold if the file cache was emptied
-first. Before every cold read the benchmarks check with `mincore()` how much of
-the file is still cached; if more than 5 % is, the row gets `cold_verified=0`
-(Benchmark 1) or the run is refused (Benchmark 2), and `run_benchmarks.sh`
-reports the failure instead of writing a misleading result.
+already cached, and it still leaves much of a medium or large file in the cache
+after reading it (the 56-byte file header makes the reads unaligned). So a
+measurement is only cold if `sudo purge` emptied the cache right before it:
+`run_benchmarks.sh` purges before every cold trial of Benchmark 1 and before
+every cold simulation run of Benchmark 2. The programs then check with
+`mincore()` that no file is more than 5 % cached, before each cold read
+(Benchmark 1) or each cold simulation run (Benchmark 2). If one is, Benchmark 1
+marks the row `cold_verified=0`, Benchmark 2 refuses to run, and
+`run_benchmarks.sh` reports the failure instead of writing a misleading result.
+
+One limit remains: *within* a single Benchmark 2 cold run, a tree that was
+evicted and is loaded again can be partly served from what macOS kept after its
+first read (up to about three quarters of a large file). Avoiding that
+completely would need page-aligned data in the file, i.e. a file-format change.
 
 ## Output files (`results/`)
 

@@ -140,10 +140,45 @@ PY
 # ----------------------------------------------------------- 5. benchmark 2 --
 B2_COMMON=(--data-dir "$DATA" --runs "$B2_RUNS")
 if [[ $COLD -eq 1 ]]; then
-  step "Benchmark 2: streaming from a cold SSD (cache purged first)"
-  purge_cache
-  "$BIN/benchmark2" "${B2_COMMON[@]}" --only cold --out "$OUT/bench2_io_cold.csv" \
-    > "$TMP/b2_cold.log" 2>&1 || { tail -3 "$TMP/b2_cold.log" >&2; die "benchmark2 --only cold failed."; }
+  # macOS keeps part of a file read with F_NOCACHE in the cache, so every cold
+  # simulation gets its own purge (benchmark2 refuses to run otherwise).
+  CONFIGS=$("$BIN/benchmark2" --only cold --list-configs)
+  for cfg in $CONFIGS; do
+    step "Benchmark 2 (cold SSD): $cfg, $B2_RUNS runs, cache purged before each"
+    for ((r = 1; r <= B2_RUNS; r++)); do
+      purge_cache
+      log="$TMP/b2_cold_${cfg//\//_}_$r"
+      "$BIN/benchmark2" --data-dir "$DATA" --only cold --config "$cfg" --runs 1 \
+        --out "$log.csv" > "$log.log" 2>&1 ||
+        { tail -3 "$log.log" >&2; die "benchmark2 cold $cfg failed."; }
+    done
+  done
+  python3 -I - "$TMP" "$B2_RUNS" "$OUT/bench2_io_cold.csv" $CONFIGS <<'PY'
+import csv, math, sys
+tmp, runs, out, configs = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4:]
+
+def stats(vals):
+    m = sum(vals) / len(vals)
+    return m, math.sqrt(sum((x - m) ** 2 for x in vals) / len(vals))
+
+rows = []
+for cfg in configs:
+    trials = [next(csv.DictReader(open(f"{tmp}/b2_cold_{cfg.replace('/', '_')}_{r}.csv")))
+              for r in range(1, runs + 1)]
+    row = dict(trials[0])
+    for key in ("wait_ms", "avg_frame_ms", "p95_frame_ms", "stalls_gt33ms"):
+        m, s = stats([float(t[f"{key}_mean"]) for t in trials])
+        row[f"{key}_mean"], row[f"{key}_std"] = f"{m:.6g}", f"{s:.6g}"
+    for key in ("peak_mem_mb_mean", "bytes_requested_mb_mean"):
+        row[key] = f"{stats([float(t[key]) for t in trials])[0]:.6g}"
+    row["cold_verified"] = "1" if all(t["cold_verified"] == "1" for t in trials) else "0"
+    rows.append(row)
+
+with open(out, "w", newline="") as f:
+    w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+    w.writeheader()
+    w.writerows(rows)
+PY
 fi
 
 step "Benchmark 2: streaming from the page cache (warm)"

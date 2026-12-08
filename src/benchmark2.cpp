@@ -64,6 +64,18 @@ bool loadRegions(const std::string &dir, int numRegions,
   return true;
 }
 
+// Largest page-cache residency of any single file, or -1 if one can't be checked.
+double worstResidency(const std::vector<std::string> &paths) {
+  double worst = 0.0;
+  for (const auto &path : paths) {
+    double resident = residentFraction({path});
+    if (resident < 0.0)
+      return -1.0;
+    worst = std::max(worst, resident);
+  }
+  return worst;
+}
+
 void warmDataset(const std::vector<std::vector<AssetEntry>> &regions) {
   TreeMeshData tmp;
   for (const auto &reg : regions) {
@@ -239,7 +251,8 @@ int main(int argc, char **argv) {
   std::string onlyMode = "all";
   int numRegions = 20, visits = 30, framesPerRegion = 4, frameWorkMs = 10, runs = 5;
   double budgetFrac = 0.25;
-  bool allowUnoptimized = false, allowCachedCold = false;
+  std::string configName;
+  bool allowUnoptimized = false, allowCachedCold = false, listConfigs = false;
   for (int i = 1; i < argc; ++i) {
     std::string a = argv[i];
     bool hasValue = i + 1 < argc;
@@ -247,6 +260,10 @@ int main(int argc, char **argv) {
       allowUnoptimized = true;
     else if (a == "--allow-cached-cold")
       allowCachedCold = true;
+    else if (a == "--list-configs")
+      listConfigs = true;
+    else if (a == "--config" && hasValue)
+      configName = argv[++i];
     else if (a == "--budget-frac" && hasValue)
       budgetFrac = std::stod(argv[++i]);
     else if (a == "--data-dir" && hasValue)
@@ -276,29 +293,6 @@ int main(int argc, char **argv) {
     return 1;
   }
 
-  std::vector<std::vector<AssetEntry>> regions;
-  size_t totalBytes = 0;
-  if (!loadRegions(dataDir, numRegions, regions, totalBytes))
-    return 1;
-  // One memory budget shared by the LRU cache and prefetched meshes.
-  const size_t cacheBudget = static_cast<size_t>(totalBytes * budgetFrac);
-
-  if (fs::path(outCsv).has_parent_path())
-    fs::create_directories(fs::path(outCsv).parent_path());
-
-  std::ofstream csv(outCsv);
-  csv << "cache_mode,movement,method,wait_ms_mean,wait_ms_std,"
-         "avg_frame_ms_mean,avg_frame_ms_std,p95_frame_ms_mean,p95_frame_ms_std,"
-         "stalls_gt33ms_mean,stalls_gt33ms_std,peak_mem_mb_mean,bytes_requested_mb_mean,"
-         "budget_mb,cold_verified\n";
-
-  std::cout << std::fixed << std::setprecision(2)
-            << "=== Benchmark 2: On-Demand vs. Prefetching ===\n"
-            << "Total Dataset: " << (totalBytes / (1024.0 * 1024.0))
-            << " MB | Cache Budget (" << budgetFrac * 100 << "%): "
-            << (cacheBudget / (1024.0 * 1024.0))
-            << " MB | Runs: " << runs << "\n\n";
-
   std::vector<BenchConfig> configs = {
       // Original Sequential vs. Random
       {"cold_nocache", "sequential", "on_demand", true, Movement::Sequential, PrefetchMode::None},
@@ -322,37 +316,86 @@ int main(int argc, char **argv) {
   std::stable_partition(configs.begin(), configs.end(),
                         [](const BenchConfig &c) { return c.noCache; });
 
-  bool warmed = false, coldChecked = false, coldVerified = false;
+  // --only and --config choose which configurations run.
+  auto selected = [&](const BenchConfig &c) {
+    if (onlyMode == "cold" && !c.noCache)
+      return false;
+    if (onlyMode == "warm" && c.noCache)
+      return false;
+    return configName.empty() || configName == c.movementName + "/" + c.methodName;
+  };
+  if (listConfigs) {
+    for (const auto &cfg : configs)
+      if (selected(cfg))
+        std::cout << cfg.movementName << "/" << cfg.methodName << "\n";
+    return 0;
+  }
+  if (std::none_of(configs.begin(), configs.end(), selected)) {
+    std::cerr << "No configuration matches --config '" << configName
+              << "'. Use --list-configs to see the names.\n";
+    return 1;
+  }
+
+  std::vector<std::vector<AssetEntry>> regions;
+  size_t totalBytes = 0;
+  if (!loadRegions(dataDir, numRegions, regions, totalBytes))
+    return 1;
+  // One memory budget shared by the LRU cache and prefetched meshes.
+  const size_t cacheBudget = static_cast<size_t>(totalBytes * budgetFrac);
+
+  if (fs::path(outCsv).has_parent_path())
+    fs::create_directories(fs::path(outCsv).parent_path());
+
+  std::ofstream csv(outCsv);
+  csv << "cache_mode,movement,method,wait_ms_mean,wait_ms_std,"
+         "avg_frame_ms_mean,avg_frame_ms_std,p95_frame_ms_mean,p95_frame_ms_std,"
+         "stalls_gt33ms_mean,stalls_gt33ms_std,peak_mem_mb_mean,bytes_requested_mb_mean,"
+         "budget_mb,cold_verified\n";
+
+  std::cout << std::fixed << std::setprecision(2)
+            << "=== Benchmark 2: On-Demand vs. Prefetching ===\n"
+            << "Total Dataset: " << (totalBytes / (1024.0 * 1024.0))
+            << " MB | Cache Budget (" << budgetFrac * 100 << "%): "
+            << (cacheBudget / (1024.0 * 1024.0))
+            << " MB | Runs: " << runs << "\n\n";
+
+
+  std::vector<std::string> dataPaths;
+  for (const auto &reg : regions)
+    for (const auto &asset : reg)
+      dataPaths.push_back(asset.path);
+
+  bool warmed = false;
   for (const auto &cfg : configs) {
-    if (onlyMode == "cold" && !cfg.noCache)
+    if (!selected(cfg))
       continue;
-    if (onlyMode == "warm" && cfg.noCache)
-      continue;
-    if (cfg.noCache && !coldChecked) {
-      // F_NOCACHE does not bypass pages that are already cached, so "cold"
-      // is only true if the dataset is (almost) absent from the page cache.
-      std::vector<std::string> paths;
-      for (const auto &reg : regions)
-        for (const auto &asset : reg)
-          paths.push_back(asset.path);
-      double resident = residentFraction(paths);
-      coldVerified = resident >= 0.0 && resident <= kColdResidencyMax;
-      coldChecked = true;
-      if (!coldVerified && !allowCachedCold) {
-        std::cerr << "Dataset is " << resident * 100
-                  << "% in the page cache, so cold runs would really be warm. "
-                     "Run `sudo purge` first (or pass --allow-cached-cold to "
-                     "record them with cold_verified=0).\n";
-        return 3;
-      }
-    }
     if (!cfg.noCache && !warmed) {
       warmDataset(regions);
       warmed = true;
     }
 
     std::vector<double> waits, avgs, p95s, stalls, caches, reqs;
+    bool coldVerified = true;
     for (int r = 0; r < runs; ++r) {
+      if (cfg.noCache) {
+        // F_NOCACHE does not bypass cached pages, and macOS still caches much
+        // of a medium/large file read with it (unaligned reads). So every cold
+        // run must start right after `sudo purge`: check each file first.
+        double worst = worstResidency(dataPaths);
+        if (worst < 0.0 || worst > kColdResidencyMax) {
+          if (!allowCachedCold) {
+            std::cerr << "Before run " << r + 1 << " of " << cfg.movementName
+                      << "/" << cfg.methodName << ", a data file is "
+                      << worst * 100
+                      << "% in the page cache, so this cold run would really be "
+                         "warm. Run `sudo purge` right before every cold run "
+                         "(run_benchmarks.sh does), or pass --allow-cached-cold "
+                         "to record it with cold_verified=0.\n";
+            return 3;
+          }
+          coldVerified = false;
+        }
+      }
       auto m = runSimulation(regions, cacheBudget, cfg, framesPerRegion, visits,
                              frameWorkMs);
       if (!m.failedPath.empty()) {
