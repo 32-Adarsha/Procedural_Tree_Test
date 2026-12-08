@@ -22,6 +22,7 @@ add_library(tree_core STATIC
     Shape/TreeGenerator.cpp
     Shape/TreeBinaryIO.cpp
     Shape/AssetStreamer.cpp
+    Shape/PageCache.cpp
 )
 target_include_directories(tree_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(tree_core PUBLIC glm::glm-header-only Threads::Threads)
@@ -61,7 +62,7 @@ add_executable(benchmark2 src/benchmark2.cpp)
 target_link_libraries(benchmark2 PRIVATE tree_core)
 
 enable_testing()
-foreach(t test_mesh_io test_streamer test_generator)
+foreach(t test_mesh_io test_streamer test_generator test_pagecache)
   add_executable(${t} tests/${t}.cpp)
   target_link_libraries(${t} PRIVATE tree_core)
   add_test(NAME ${t} COMMAND ${t})
