@@ -167,7 +167,11 @@ step "Benchmark 2: warm, every strategy given the largest prefetch peak as budge
 {
   echo "date:          $(date)"
   echo "git commit:    $(git rev-parse HEAD 2>/dev/null || echo 'n/a (not a git checkout)')"
-  echo "uncommitted:   $(git status --porcelain 2>/dev/null | wc -l | tr -d ' ') changed files"
+  if git rev-parse --git-dir >/dev/null 2>&1; then
+    echo "uncommitted:   $(git status --porcelain | wc -l | tr -d ' ') changed files"
+  else
+    echo "uncommitted:   n/a"
+  fi
   echo "cpu:           $(sysctl -n machdep.cpu.brand_string)"
   echo "memory:        $(( $(sysctl -n hw.memsize) / 1073741824 )) GB"
   echo "ssd:           $(system_profiler SPNVMeDataType 2>/dev/null | awk -F': ' '/Model:/{print $2; exit}')"
