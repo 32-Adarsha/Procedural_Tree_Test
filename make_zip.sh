@@ -32,6 +32,10 @@ else
   echo "Note: vendor/imgui is missing; the recipient's ./setup.sh will download it." >&2
 fi
 
+# Internal development notes (implementation plans) are not part of the hand-off.
+rm -rf "$STAGE/$NAME/docs/superpowers"
+rmdir "$STAGE/$NAME/docs" 2>/dev/null || true
+
 if [[ $SMALL -eq 1 ]]; then
   rm -f "$STAGE/$NAME/assets/Procedural_Tree.gif"
 fi
