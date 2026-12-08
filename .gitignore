@@ -3,3 +3,5 @@ bench_data/
 .cache/
 .DS_Store
 results/tmp_runs/
+build-*/
+compile_commands.json

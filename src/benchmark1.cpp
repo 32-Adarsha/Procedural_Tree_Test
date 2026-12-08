@@ -199,7 +199,7 @@ int main(int argc, char **argv) {
   std::string outCsv = "results/bench1_io_isolated.csv";
   std::string mode = "all";
   int variants = 20, runs = 5;
-  bool skipSave = false;
+  bool skipSave = false, allowUnoptimized = false;
 
   for (int i = 1; i < argc; ++i) {
     std::string a = argv[i];
@@ -215,6 +215,13 @@ int main(int argc, char **argv) {
       runs = std::stoi(argv[++i]);
     else if (a == "--skip-save")
       skipSave = true;
+    else if (a == "--allow-unoptimized")
+      allowUnoptimized = true;
+  }
+
+  if (!kOptimizedBuild && !allowUnoptimized) {
+    std::cerr << kUnoptimizedMessage;
+    return 2;
   }
 
   fs::create_directories(dataDir);

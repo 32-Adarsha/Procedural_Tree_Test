@@ -221,24 +221,33 @@ int main(int argc, char **argv) {
   std::string dataDir = "bench_data", outCsv = "results/bench2_io_isolated.csv";
   std::string onlyMode = "all";
   int numRegions = 20, visits = 30, framesPerRegion = 4, frameWorkMs = 10, runs = 5;
-  for (int i = 1; i + 1 < argc; ++i) {
+  bool allowUnoptimized = false;
+  for (int i = 1; i < argc; ++i) {
     std::string a = argv[i];
-    if (a == "--data-dir")
+    bool hasValue = i + 1 < argc;
+    if (a == "--allow-unoptimized")
+      allowUnoptimized = true;
+    else if (a == "--data-dir" && hasValue)
       dataDir = argv[++i];
-    else if (a == "--out")
+    else if (a == "--out" && hasValue)
       outCsv = argv[++i];
-    else if (a == "--only")
+    else if (a == "--only" && hasValue)
       onlyMode = argv[++i];
-    else if (a == "--regions")
+    else if (a == "--regions" && hasValue)
       numRegions = std::stoi(argv[++i]);
-    else if (a == "--visits")
+    else if (a == "--visits" && hasValue)
       visits = std::stoi(argv[++i]);
-    else if (a == "--frames-per-region")
+    else if (a == "--frames-per-region" && hasValue)
       framesPerRegion = std::stoi(argv[++i]);
-    else if (a == "--frame-work-ms")
+    else if (a == "--frame-work-ms" && hasValue)
       frameWorkMs = std::stoi(argv[++i]);
-    else if (a == "--runs")
+    else if (a == "--runs" && hasValue)
       runs = std::stoi(argv[++i]);
+  }
+
+  if (!kOptimizedBuild && !allowUnoptimized) {
+    std::cerr << kUnoptimizedMessage;
+    return 2;
   }
 
   std::vector<std::vector<AssetEntry>> regions;
