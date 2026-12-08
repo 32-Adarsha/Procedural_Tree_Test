@@ -43,29 +43,15 @@ die() { printf '\nERROR: %s\n' "$*" >&2; exit 1; }
 [[ "$(uname -s)" == "Darwin" ]] || die "This project only runs on macOS."
 command -v python3 >/dev/null || die "python3 not found. Run ./setup.sh first."
 
-# ---------------------------------------------------------------- 1. build --
-if [[ $BUILD -eq 1 ]]; then
-  step "Building and testing (./build.sh)"
-  ./build.sh
-fi
-for exe in benchmark1 benchmark2; do
-  [[ -x "$BIN/$exe" ]] || die "$BIN/$exe not found. Run ./build.sh first."
-done
-
-rm -rf "$TMP"
-mkdir -p "$TMP" "$OUT"
-for f in "${OUTPUTS[@]}"; do rm -f "$OUT/$f"; done
-
-# ------------------------------------------------------------- 2. dataset --
-if [[ $(find "$DATA" -name '*.tmesh' 2>/dev/null | wc -l) -lt 60 ]]; then
-  step "Generating the 60 test meshes into $DATA/ (about 500 MB)"
-  "$BIN/benchmark1" --mode rest --runs 1 --variants 20 --data-dir "$DATA" \
-    --out "$TMP/seed.csv" > "$TMP/seed.log" || die "Mesh generation failed (see $TMP/seed.log)."
-fi
-
-# ------------------------------------------------------------------ 3. sudo --
+# ------------------------------------------------------------------ 1. sudo --
+# Ask for the password first, so the run can continue unattended afterwards.
 KEEPALIVE_PID=""
-cleanup() { if [[ -n "$KEEPALIVE_PID" ]]; then kill "$KEEPALIVE_PID" 2>/dev/null || true; fi; }
+cleanup() {
+  if [[ -n "$KEEPALIVE_PID" ]]; then
+    kill "$KEEPALIVE_PID" 2>/dev/null || true
+    sudo -k 2>/dev/null || true
+  fi
+}
 trap cleanup EXIT
 if [[ $COLD -eq 1 ]]; then
   step "Cold-cache measurements need 'sudo purge' (empties the macOS file cache)"
@@ -76,6 +62,26 @@ if [[ $COLD -eq 1 ]]; then
   KEEPALIVE_PID=$!
 fi
 purge_cache() { sudo -n purge || die "'sudo purge' failed."; }
+
+# ---------------------------------------------------------------- 2. build --
+if [[ $BUILD -eq 1 ]]; then
+  step "Building and testing (./build.sh)"
+  bash ./build.sh
+fi
+for exe in benchmark1 benchmark2; do
+  [[ -x "$BIN/$exe" ]] || die "$BIN/$exe not found. Run ./build.sh first."
+done
+
+rm -rf "$TMP"
+mkdir -p "$TMP" "$OUT"
+for f in "${OUTPUTS[@]}"; do rm -f "$OUT/$f"; done
+
+# ------------------------------------------------------------- 3. dataset --
+if [[ $(find "$DATA" -name '*.tmesh' 2>/dev/null | wc -l) -lt 60 ]]; then
+  step "Generating the 60 test meshes into $DATA/ (about 500 MB)"
+  "$BIN/benchmark1" --mode rest --runs 1 --variants 20 --data-dir "$DATA" \
+    --out "$TMP/seed.csv" > "$TMP/seed.log" || die "Mesh generation failed (see $TMP/seed.log)."
+fi
 
 # ----------------------------------------------------------- 4. benchmark 1 --
 B1_COMMON=(--skip-save --data-dir "$DATA" --variants "$B1_VARIANTS")
