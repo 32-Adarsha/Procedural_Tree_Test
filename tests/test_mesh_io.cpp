@@ -99,9 +99,11 @@ void test_huge_counts_rejected() {
 }
 
 // Counts whose byte size overflows 64 bits must not wrap around to a match.
+// (UINT64_MAX / 36 + 1) * 36 wraps to 20, so with 20 bytes after the header
+// a size check without overflow protection would accept this file.
 void test_overflowing_counts_rejected() {
   const std::string path = "/tmp/test_tree_mesh_overflow.bin";
-  writeHeader(path, {UINT64_MAX / 36 + 1, 0, 0, 0, 0, 0}, 0);
+  writeHeader(path, {UINT64_MAX / 36 + 1, 0, 0, 0, 0, 0}, 20);
   TreeMeshData d;
   CHECK(!loadMesh(path, d, false));
   std::remove(path.c_str());

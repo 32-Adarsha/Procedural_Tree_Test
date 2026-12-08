@@ -114,3 +114,10 @@ add_unit_test(test_mesh_io tree_io)
 add_unit_test(test_streamer tree_streaming bench_common)
 add_unit_test(test_generator bench_common)
 add_unit_test(test_pagecache tree_io)
+
+# benchmark2 must refuse a region count that does not fill its 5-wide grid
+# (it used to crash with a grid neighbour outside the region list).
+add_test(NAME benchmark2_rejects_bad_regions
+         COMMAND benchmark2 --allow-unoptimized --regions 3)
+set_tests_properties(benchmark2_rejects_bad_regions PROPERTIES
+                     PASS_REGULAR_EXPRESSION "multiple of 5")
