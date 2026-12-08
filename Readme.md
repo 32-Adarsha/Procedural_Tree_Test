@@ -25,7 +25,8 @@ cat results/summary.txt
 
 - `setup.sh` checks/installs the Xcode Command Line Tools, Homebrew, `cmake`,
   `glfw`, `glm`, and downloads Dear ImGui. It skips anything already installed.
-- `run_benchmarks.sh` takes about 6–10 minutes. It asks for your password
+- `run_benchmarks.sh` takes about 5 minutes on an Apple M5 (longer on older
+  Macs). It asks for your password
   **once**, because it runs `sudo purge` (which empties the macOS file cache)
   before every cold measurement. Nothing else runs with `sudo`.
 - If you see `permission denied`, run `chmod +x *.sh` once, or prefix the
@@ -35,7 +36,7 @@ cat results/summary.txt
 
 | Command | What it does |
 |---|---|
-| `./run_benchmarks.sh --quick` | Fewer variants and repetitions (about 2–3 minutes). Good for a first check. |
+| `./run_benchmarks.sh --quick` | Fewer variants and repetitions (about 1–2 minutes). Good for a first check. |
 | `./run_benchmarks.sh --no-cold` | Skips cold-SSD measurements, so no password is needed. Cold columns stay empty. |
 | `./run_benchmarks.sh --skip-build` | Reuses the existing build instead of compiling again. |
 

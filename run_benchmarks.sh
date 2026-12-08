@@ -60,6 +60,7 @@ if [[ $COLD -eq 1 ]]; then
   # Keep the sudo timestamp fresh until the script ends.
   ( while true; do sudo -n true; sleep 50; kill -0 "$$" 2>/dev/null || exit; done ) 2>/dev/null &
   KEEPALIVE_PID=$!
+  disown "$KEEPALIVE_PID" 2>/dev/null || true  # no "Terminated" notice when it is stopped
 fi
 purge_cache() { sudo -n purge || die "'sudo purge' failed."; }
 
@@ -209,7 +210,8 @@ step "Benchmark 2: warm, budget raised to the largest prefetch peak ($EQUAL_FRAC
   echo "date:          $(date)"
   echo "git commit:    $(git rev-parse HEAD 2>/dev/null || echo 'n/a (not a git checkout)')"
   if git rev-parse --git-dir >/dev/null 2>&1; then
-    echo "uncommitted:   $(git status --porcelain | wc -l | tr -d ' ') changed files"
+    # Modified tracked files outside results/ (the run's own outputs don't count).
+    echo "uncommitted:   $(git status --porcelain --untracked-files=no -- . ':(exclude)results' | wc -l | tr -d ' ') changed files"
   else
     echo "uncommitted:   n/a"
   fi
