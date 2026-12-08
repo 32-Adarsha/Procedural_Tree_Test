@@ -16,7 +16,8 @@ add_executable(mvk_flower
     src/app_window.cpp 
     Shape/Draw.cpp
     Shape/Tree.cpp
-    Shape/TreeMeshData.cpp
+    Shape/TreeGenerator.cpp
+    Shape/TreeBinaryIO.cpp
     vendor/imgui/imgui.cpp
     vendor/imgui/imgui_demo.cpp
     vendor/imgui/imgui_draw.cpp
@@ -49,7 +50,8 @@ set_target_properties(mvk_flower PROPERTIES
 enable_testing()
 add_executable(test_mesh_io
     tests/test_mesh_io.cpp
-    Shape/TreeMeshData.cpp
+    Shape/TreeGenerator.cpp
+    Shape/TreeBinaryIO.cpp
 )
 target_include_directories(test_mesh_io PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -60,7 +62,8 @@ add_test(NAME test_mesh_io COMMAND test_mesh_io)
 add_executable(test_streamer
     tests/test_streamer.cpp
     Shape/AssetStreamer.cpp
-    Shape/TreeMeshData.cpp
+    Shape/TreeGenerator.cpp
+    Shape/TreeBinaryIO.cpp
 )
 target_include_directories(test_streamer PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -72,7 +75,8 @@ add_executable(benchmark1
     src/benchmark1.cpp
     Shape/Draw.cpp
     Shape/Tree.cpp
-    Shape/TreeMeshData.cpp
+    Shape/TreeGenerator.cpp
+    Shape/TreeBinaryIO.cpp
 )
 target_include_directories(benchmark1 PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -90,7 +94,8 @@ set_target_properties(benchmark1 PROPERTIES
 add_executable(benchmark2
     src/benchmark2.cpp
     Shape/AssetStreamer.cpp
-    Shape/TreeMeshData.cpp
+    Shape/TreeGenerator.cpp
+    Shape/TreeBinaryIO.cpp
 )
 target_include_directories(benchmark2 PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
