@@ -170,16 +170,25 @@ lighting and rotates automatically. Press `Esc` to quit.
 
 ## Project layout
 
+Each folder in `src/` is a small library with one job; headers sit next to
+their `.cpp` files and are included as `"module/File.h"`.
+
 | Path | Contents |
 |---|---|
-| `Shape/TreeGenerator.cpp` | L-system expansion and 3D turtle mesh generation (CPU only) |
-| `Shape/TreeBinaryIO.cpp` | `.tmesh` binary format: save, validated load, cold/no-cache reads |
-| `Shape/AssetStreamer.cpp` | LRU cache and background prefetch thread |
-| `Shape/PageCache.cpp` | Page-cache residency check (`mincore`) used to verify cold reads |
-| `Shape/Draw.cpp`, `Shape/Tree.cpp` | OpenGL buffers and drawing |
-| `src/` | `benchmark1.cpp`, `benchmark2.cpp`, `app_window.cpp` (viewer) |
+| `src/core/` | Mesh types, L-system expansion (`LSystem`), geometry pieces (`MeshBuilder`) and the 3D turtle that grows a tree (`TreeGenerator`). CPU only, no OpenGL |
+| `src/io/` | `.tmesh` binary format: save, validated load, timed and no-cache reads (`MeshFile`); page-cache residency check with `mincore` (`PageCache`) |
+| `src/streaming/` | Memory-bounded LRU cache (`AssetCache`) and background loading thread (`Prefetcher`) |
+| `src/render/` | OpenGL buffers (`GpuMesh`), a tree on the GPU (`TreeModel`), shader program (`Shader`) |
+| `src/app/` | Interactive viewer: window + ImGui setup, settings panel, shaders, `main.cpp` |
+| `benchmarks/common/` | Helpers shared by both benchmarks: statistics, timer, the benchmark tree parameters |
+| `benchmarks/bench1/` | Benchmark 1: options, measurements, CSV/console report, hidden OpenGL context |
+| `benchmarks/bench2/` | Benchmark 2: options, the 14 configurations, dataset, camera path, simulation, report |
+| `scripts/` | Python helpers used by `run_benchmarks.sh`: merge trial CSVs, equal-memory budget, summary |
 | `tests/` | Unit tests (mesh validity, file format, cache, prefetcher, residency check) |
 | `setup.sh`, `build.sh`, `run_benchmarks.sh` | Install, compile, run everything |
+
+Dependencies only go one way: `io` uses `core`, `streaming` uses `io`, and
+`render` uses `core`. The benchmarks and the viewer sit on top.
 
 ## Troubleshooting
 
