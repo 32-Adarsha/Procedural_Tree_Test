@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" font-family="system-ui, -apple-system, sans-serif">
+  <rect width="760" height="420" fill="#ffffff"/>
+  <text x="380.0" y="26" text-anchor="middle" font-size="15" font-weight="600" fill="#0f172a">Benchmark 2: Total Asset Wait Time (Cold vs. Warm vs. Equal-Memory)</text>
+  <rect x="72" y="40" width="12" height="12" rx="2" fill="#dc2626"/>
+  <text x="88" y="50" font-size="11" fill="#475569">Cold (120 MB)</text>
+  <rect x="193" y="40" width="12" height="12" rx="2" fill="#2563eb"/>
+  <text x="209" y="50" font-size="11" fill="#475569">Warm (120 MB)</text>
+  <rect x="314" y="40" width="12" height="12" rx="2" fill="#7c3aed"/>
+  <text x="330" y="50" font-size="11" fill="#475569">Warm Equal-Mem (170 MB)</text>
+  <line x1="72" y1="344.0" x2="736" y2="344.0" stroke="#e2e8f0" stroke-dasharray="4,3"/>
+  <text x="64" y="348.0" text-anchor="end" font-size="11" fill="#475569">0</text>
+  <line x1="72" y1="291.9" x2="736" y2="291.9" stroke="#e2e8f0" stroke-dasharray="4,3"/>
+  <text x="64" y="295.9" text-anchor="end" font-size="11" fill="#475569">200</text>
+  <line x1="72" y1="239.8" x2="736" y2="239.8" stroke="#e2e8f0" stroke-dasharray="4,3"/>
+  <text x="64" y="243.8" text-anchor="end" font-size="11" fill="#475569">400</text>
+  <line x1="72" y1="187.8" x2="736" y2="187.8" stroke="#e2e8f0" stroke-dasharray="4,3"/>
+  <text x="64" y="191.8" text-anchor="end" font-size="11" fill="#475569">600</text>
+  <line x1="72" y1="135.7" x2="736" y2="135.7" stroke="#e2e8f0" stroke-dasharray="4,3"/>
+  <text x="64" y="139.7" text-anchor="end" font-size="11" fill="#475569">800</text>
+  <line x1="72" y1="83.6" x2="736" y2="83.6" stroke="#e2e8f0" stroke-dasharray="4,3"/>
+  <text x="64" y="87.6" text-anchor="end" font-size="11" fill="#475569">1000</text>
+  <line x1="72" y1="68" x2="72" y2="344" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="72" y1="344" x2="736" y2="344" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="18" y="206.0" text-anchor="middle" transform="rotate(-90 18 206.0)" font-size="12" fill="#0f172a">Total Wait (ms)</text>
+  <rect x="80.3" y="153.9" width="23.4" height="190.1" rx="2" fill="#dc2626"/>
+  <line x1="92.0" y1="151.4" x2="92.0" y2="156.3" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="88.0" y1="151.4" x2="96.0" y2="151.4" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="88.0" y1="156.3" x2="96.0" y2="156.3" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="92.0" y="147.4" text-anchor="middle" font-size="10" fill="#0f172a">730.27</text>
+  <rect x="107.7" y="265.7" width="23.4" height="78.3" rx="2" fill="#2563eb"/>
+  <line x1="119.4" y1="264.0" x2="119.4" y2="267.3" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="115.4" y1="264.0" x2="123.4" y2="264.0" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="115.4" y1="267.3" x2="123.4" y2="267.3" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="119.4" y="260.0" text-anchor="middle" font-size="10" fill="#0f172a">300.82</text>
+  <rect x="135.1" y="246.6" width="23.4" height="97.4" rx="2" fill="#7c3aed"/>
+  <line x1="146.8" y1="243.4" x2="146.8" y2="249.8" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="142.8" y1="243.4" x2="150.8" y2="243.4" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="142.8" y1="249.8" x2="150.8" y2="249.8" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="146.8" y="239.4" text-anchor="middle" font-size="10" fill="#0f172a">374.13</text>
+  <text x="119.4" y="366" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Seq On-Demand</text>
+  <rect x="175.2" y="335.5" width="23.4" height="8.5" rx="2" fill="#dc2626"/>
+  <line x1="186.9" y1="335.1" x2="186.9" y2="335.9" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="182.9" y1="335.1" x2="190.9" y2="335.1" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="182.9" y1="335.9" x2="190.9" y2="335.9" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="186.9" y="330.5" text-anchor="middle" font-size="10" fill="#0f172a">32.65</text>
+  <rect x="202.6" y="341.3" width="23.4" height="2.7" rx="2" fill="#2563eb"/>
+  <line x1="214.3" y1="341.1" x2="214.3" y2="341.6" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="210.3" y1="341.1" x2="218.3" y2="341.1" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="210.3" y1="341.6" x2="218.3" y2="341.6" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="214.3" y="336.3" text-anchor="middle" font-size="10" fill="#0f172a">10.24</text>
+  <rect x="230.0" y="341.1" width="23.4" height="2.9" rx="2" fill="#7c3aed"/>
+  <line x1="241.7" y1="340.3" x2="241.7" y2="341.9" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="237.7" y1="340.3" x2="245.7" y2="340.3" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="237.7" y1="341.9" x2="245.7" y2="341.9" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="241.7" y="336.1" text-anchor="middle" font-size="10" fill="#0f172a">11.08</text>
+  <text x="214.3" y="366" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Seq Prefetch</text>
+  <rect x="270.0" y="189.3" width="23.4" height="154.7" rx="2" fill="#dc2626"/>
+  <line x1="281.7" y1="187.1" x2="281.7" y2="191.4" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="277.7" y1="187.1" x2="285.7" y2="187.1" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="277.7" y1="191.4" x2="285.7" y2="191.4" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="281.7" y="183.1" text-anchor="middle" font-size="10" fill="#0f172a">594.26</text>
+  <rect x="297.4" y="272.6" width="23.4" height="71.4" rx="2" fill="#2563eb"/>
+  <line x1="309.1" y1="268.3" x2="309.1" y2="276.9" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="305.1" y1="268.3" x2="313.1" y2="268.3" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="305.1" y1="276.9" x2="313.1" y2="276.9" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="309.1" y="264.3" text-anchor="middle" font-size="10" fill="#0f172a">274.24</text>
+  <rect x="324.8" y="279.6" width="23.4" height="64.4" rx="2" fill="#7c3aed"/>
+  <line x1="336.5" y1="273.5" x2="336.5" y2="285.6" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="332.5" y1="273.5" x2="340.5" y2="273.5" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="332.5" y1="285.6" x2="340.5" y2="285.6" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="336.5" y="269.5" text-anchor="middle" font-size="10" fill="#0f172a">247.48</text>
+  <text x="309.1" y="366" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Rand On-Demand</text>
+  <rect x="364.9" y="201.5" width="23.4" height="142.5" rx="2" fill="#dc2626"/>
+  <line x1="376.6" y1="194.4" x2="376.6" y2="208.6" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="372.6" y1="194.4" x2="380.6" y2="194.4" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="372.6" y1="208.6" x2="380.6" y2="208.6" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="376.6" y="190.4" text-anchor="middle" font-size="10" fill="#0f172a">547.37</text>
+  <rect x="392.3" y="275.8" width="23.4" height="68.2" rx="2" fill="#2563eb"/>
+  <line x1="404.0" y1="273.4" x2="404.0" y2="278.2" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="400.0" y1="273.4" x2="408.0" y2="273.4" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="400.0" y1="278.2" x2="408.0" y2="278.2" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="404.0" y="269.4" text-anchor="middle" font-size="10" fill="#0f172a">261.99</text>
+  <rect x="419.7" y="288.1" width="23.4" height="55.9" rx="2" fill="#7c3aed"/>
+  <line x1="431.4" y1="285.5" x2="431.4" y2="290.8" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="427.4" y1="285.5" x2="435.4" y2="285.5" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="427.4" y1="290.8" x2="435.4" y2="290.8" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="431.4" y="281.5" text-anchor="middle" font-size="10" fill="#0f172a">214.51</text>
+  <text x="404.0" y="366" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Rand Prefetch</text>
+  <rect x="459.8" y="167.4" width="23.4" height="176.6" rx="2" fill="#dc2626"/>
+  <line x1="471.5" y1="99.6" x2="471.5" y2="235.3" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="467.5" y1="99.6" x2="475.5" y2="99.6" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="467.5" y1="235.3" x2="475.5" y2="235.3" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="471.5" y="95.6" text-anchor="middle" font-size="10" fill="#0f172a">678.06</text>
+  <rect x="487.2" y="277.1" width="23.4" height="66.9" rx="2" fill="#2563eb"/>
+  <line x1="498.9" y1="275.1" x2="498.9" y2="279.2" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="494.9" y1="275.1" x2="502.9" y2="275.1" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="494.9" y1="279.2" x2="502.9" y2="279.2" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="498.9" y="271.1" text-anchor="middle" font-size="10" fill="#0f172a">256.79</text>
+  <rect x="514.6" y="278.5" width="23.4" height="65.5" rx="2" fill="#7c3aed"/>
+  <line x1="526.3" y1="273.7" x2="526.3" y2="283.3" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="522.3" y1="273.7" x2="530.3" y2="273.7" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="522.3" y1="283.3" x2="530.3" y2="283.3" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="526.3" y="269.7" text-anchor="middle" font-size="10" fill="#0f172a">251.55</text>
+  <text x="498.9" y="366" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Grid On-Demand</text>
+  <rect x="554.6" y="273.1" width="23.4" height="70.9" rx="2" fill="#dc2626"/>
+  <line x1="566.3" y1="270.3" x2="566.3" y2="275.9" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="562.3" y1="270.3" x2="570.3" y2="270.3" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="562.3" y1="275.9" x2="570.3" y2="275.9" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="566.3" y="266.3" text-anchor="middle" font-size="10" fill="#0f172a">272.21</text>
+  <rect x="582.0" y="313.2" width="23.4" height="30.8" rx="2" fill="#2563eb"/>
+  <line x1="593.7" y1="310.8" x2="593.7" y2="315.7" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="589.7" y1="310.8" x2="597.7" y2="310.8" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="589.7" y1="315.7" x2="597.7" y2="315.7" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="593.7" y="306.8" text-anchor="middle" font-size="10" fill="#0f172a">118.21</text>
+  <rect x="609.4" y="315.3" width="23.4" height="28.7" rx="2" fill="#7c3aed"/>
+  <line x1="621.1" y1="314.2" x2="621.1" y2="316.3" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="617.1" y1="314.2" x2="625.1" y2="314.2" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="617.1" y1="316.3" x2="625.1" y2="316.3" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="621.1" y="310.2" text-anchor="middle" font-size="10" fill="#0f172a">110.39</text>
+  <text x="593.7" y="366" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Grid Direct</text>
+  <rect x="649.5" y="302.5" width="23.4" height="41.5" rx="2" fill="#dc2626"/>
+  <line x1="661.2" y1="300.0" x2="661.2" y2="305.0" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="657.2" y1="300.0" x2="665.2" y2="300.0" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="657.2" y1="305.0" x2="665.2" y2="305.0" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="661.2" y="296.0" text-anchor="middle" font-size="10" fill="#0f172a">159.38</text>
+  <rect x="676.9" y="334.4" width="23.4" height="9.6" rx="2" fill="#2563eb"/>
+  <line x1="688.6" y1="333.2" x2="688.6" y2="335.6" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="684.6" y1="333.2" x2="692.6" y2="333.2" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="684.6" y1="335.6" x2="692.6" y2="335.6" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="688.6" y="329.2" text-anchor="middle" font-size="10" fill="#0f172a">36.93</text>
+  <rect x="704.3" y="341.1" width="23.4" height="2.9" rx="2" fill="#7c3aed"/>
+  <line x1="716.0" y1="340.7" x2="716.0" y2="341.5" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="712.0" y1="340.7" x2="720.0" y2="340.7" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="712.0" y1="341.5" x2="720.0" y2="341.5" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="716.0" y="336.1" text-anchor="middle" font-size="10" fill="#0f172a">11.20</text>
+  <text x="688.6" y="366" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Grid Neighbor-4</text>
+</svg>

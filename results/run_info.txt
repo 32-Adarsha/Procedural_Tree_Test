@@ -1,10 +1,10 @@
-date:          Tue Dec  8 13:09:29 MST 2026
-git commit:    3802115c004af2d4e6ee457df39d67b23965577d
-uncommitted:   6 changed files
-cpu:           Apple M5
-memory:        16 GB
-ssd:           APPLE SSD AP0512Z
-macOS:         27.2.1
-compiler:      Apple clang version 21.0.0 (clang-2100.4.1.1)
+date:          Wed Dec  9 16:54:52 MST 2026
+git commit:    e102851557dedd91fdcc041601cab9a068806437
+uncommitted:   0 changed files
+cpu:           Apple M2
+memory:        8 GB
+ssd:           APPLE SSD AP0256Z
+macOS:         26.6.2
+compiler:      Homebrew clang version 21.1.8
 build:         Release (-O3)
 options:       quick=0 cold=1 bench1_variants=20 bench1_runs=5 cold_trials=5 bench2_runs=5

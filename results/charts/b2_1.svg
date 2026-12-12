@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" font-family="system-ui, -apple-system, sans-serif">
+  <rect width="760" height="420" fill="#ffffff"/>
+  <text x="380.0" y="26" text-anchor="middle" font-size="15" font-weight="600" fill="#0f172a">Benchmark 2 (Cold Purged, 10 ms work): P95 Frame Time vs. 33 ms Budget</text>
+  <rect x="72" y="40" width="12" height="12" rx="2" fill="#dc2626"/>
+  <text x="88" y="50" font-size="11" fill="#475569">On-Demand</text>
+  <rect x="182" y="40" width="12" height="12" rx="2" fill="#2563eb"/>
+  <text x="198" y="50" font-size="11" fill="#475569">Prefetch / Directional</text>
+  <rect x="366" y="40" width="12" height="12" rx="2" fill="#16a34a"/>
+  <text x="382" y="50" font-size="11" fill="#475569">Neighbor-4</text>
+  <line x1="72" y1="344.0" x2="736" y2="344.0" stroke="#e2e8f0" stroke-dasharray="4,3"/>
+  <text x="64" y="348.0" text-anchor="end" font-size="11" fill="#475569">0</text>
+  <line x1="72" y1="285.9" x2="736" y2="285.9" stroke="#e2e8f0" stroke-dasharray="4,3"/>
+  <text x="64" y="289.9" text-anchor="end" font-size="11" fill="#475569">20</text>
+  <line x1="72" y1="227.8" x2="736" y2="227.8" stroke="#e2e8f0" stroke-dasharray="4,3"/>
+  <text x="64" y="231.8" text-anchor="end" font-size="11" fill="#475569">40</text>
+  <line x1="72" y1="169.7" x2="736" y2="169.7" stroke="#e2e8f0" stroke-dasharray="4,3"/>
+  <text x="64" y="173.7" text-anchor="end" font-size="11" fill="#475569">60</text>
+  <line x1="72" y1="111.6" x2="736" y2="111.6" stroke="#e2e8f0" stroke-dasharray="4,3"/>
+  <text x="64" y="115.6" text-anchor="end" font-size="11" fill="#475569">80</text>
+  <line x1="72" y1="68" x2="72" y2="344" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="72" y1="344" x2="736" y2="344" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="18" y="206.0" text-anchor="middle" transform="rotate(-90 18 206.0)" font-size="12" fill="#0f172a">P95 Frame Time (ms)</text>
+  <line x1="72" y1="248.1" x2="736" y2="248.1" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <text x="732" y="243.1" text-anchor="end" font-size="11" font-weight="600" fill="#dc2626">33 ms (30 FPS stall limit)</text>
+  <rect x="121.7" y="225.5" width="38.0" height="118.5" rx="2" fill="#dc2626"/>
+  <line x1="140.7" y1="223.8" x2="140.7" y2="227.1" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="136.7" y1="223.8" x2="144.7" y2="223.8" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="136.7" y1="227.1" x2="144.7" y2="227.1" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="140.7" y="219.8" text-anchor="middle" font-size="10" fill="#0f172a">40.80</text>
+  <rect x="163.7" y="307.6" width="38.0" height="36.4" rx="2" fill="#2563eb"/>
+  <line x1="182.7" y1="307.6" x2="182.7" y2="307.6" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="178.7" y1="307.6" x2="186.7" y2="307.6" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="178.7" y1="307.6" x2="186.7" y2="307.6" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="182.7" y="302.6" text-anchor="middle" font-size="10" fill="#0f172a">12.52</text>
+  <text x="182.7" y="366" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Sequential</text>
+  <rect x="343.0" y="226.1" width="38.0" height="117.9" rx="2" fill="#dc2626"/>
+  <line x1="362.0" y1="223.6" x2="362.0" y2="228.6" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="358.0" y1="223.6" x2="366.0" y2="223.6" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="358.0" y1="228.6" x2="366.0" y2="228.6" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="362.0" y="219.6" text-anchor="middle" font-size="10" fill="#0f172a">40.57</text>
+  <rect x="385.0" y="230.7" width="38.0" height="113.3" rx="2" fill="#2563eb"/>
+  <line x1="404.0" y1="228.5" x2="404.0" y2="232.8" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="400.0" y1="228.5" x2="408.0" y2="228.5" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="400.0" y1="232.8" x2="408.0" y2="232.8" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="404.0" y="224.5" text-anchor="middle" font-size="10" fill="#0f172a">39.01</text>
+  <text x="404.0" y="366" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Random</text>
+  <rect x="564.3" y="186.6" width="38.0" height="157.4" rx="2" fill="#dc2626"/>
+  <line x1="583.3" y1="115.1" x2="583.3" y2="258.2" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="579.3" y1="115.1" x2="587.3" y2="115.1" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="579.3" y1="258.2" x2="587.3" y2="258.2" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="583.3" y="111.1" text-anchor="middle" font-size="10" fill="#0f172a">54.17</text>
+  <rect x="606.3" y="229.2" width="38.0" height="114.8" rx="2" fill="#2563eb"/>
+  <line x1="625.3" y1="226.4" x2="625.3" y2="232.0" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="621.3" y1="226.4" x2="629.3" y2="226.4" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="621.3" y1="232.0" x2="629.3" y2="232.0" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="625.3" y="222.4" text-anchor="middle" font-size="10" fill="#0f172a">39.52</text>
+  <rect x="648.3" y="283.7" width="38.0" height="60.3" rx="2" fill="#16a34a"/>
+  <line x1="667.3" y1="282.6" x2="667.3" y2="284.8" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="663.3" y1="282.6" x2="671.3" y2="282.6" stroke="#0f172a" stroke-width="1.2"/>
+  <line x1="663.3" y1="284.8" x2="671.3" y2="284.8" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="667.3" y="278.6" text-anchor="middle" font-size="10" fill="#0f172a">20.76</text>
+  <text x="625.3" y="366" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">2D Grid Walk</text>
+</svg>

@@ -1,21 +1,21 @@
 Benchmark 1: mean time per tree in ms (lower is better)
                                                  small    medium     large
   size on disk (MB)                              1.202     4.806    19.230
-  generate on CPU (-O3)                          0.463     1.860     7.550
-  load, cold SSD (purged)                        0.736     1.203     3.303
-  load, warm (page cache)                        0.044     0.170     1.018
-  read only, F_NOCACHE after purge               0.822     1.437     3.851
-  GPU upload                                     0.018     0.106     0.387
+  generate on CPU (-O3)                          0.644     2.596    10.437
+  load, cold SSD (purged)                        1.634     4.374    16.459
+  load, warm (page cache)                        0.057     0.338     2.630
+  read only, F_NOCACHE after purge               2.073     5.131    17.651
+  GPU upload                                     0.030     0.134     0.568
 
 Benchmark 2: total wait for assets in ms (lower is better); budget 120 MB
-  movement / method                 cold      warm   peak MB    on-demand @ 189 MB
-  sequential / on_demand           278.0     143.7     120.3                 152.2
-  sequential / prefetch              7.8       5.3     144.4                     -
-  random / on_demand               225.3     121.3     120.3                 104.7
-  random / prefetch                219.9     126.9     144.4                     -
-  grid_walk / on_demand            191.4     102.2     120.3                  93.8
-  grid_walk / directional           88.4      46.9     144.4                     -
-  grid_walk / neighbor_4            28.6      16.5     188.7                     -
+  movement / method                 cold      warm   peak MB    on-demand @ 170 MB
+  sequential / on_demand           730.3     300.8     120.3                 374.1
+  sequential / prefetch             32.6      10.2     144.4                     -
+  random / on_demand               594.3     274.2     120.3                 247.5
+  random / prefetch                547.4     262.0     144.4                     -
+  grid_walk / on_demand            678.1     256.8     120.3                 251.5
+  grid_walk / directional          272.2     118.2     144.4                     -
+  grid_walk / neighbor_4           159.4      36.9     169.8                     -
   (prefetch trees that finish mid-frame join the cache at the next frame, so prefetch rows
    can peak above the budget; the last column gives on-demand that much memory)
 
